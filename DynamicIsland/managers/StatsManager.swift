@@ -569,7 +569,13 @@ class StatsManager: ObservableObject {
         
         scheduleMonitoringTimer()
 
+        // Prime the tick baselines, then take the first reading over a short real
+        // window. Reading immediately would show the average since boot.
+        _ = getCPULoadBreakdown()
+        _ = collectCPUCoreUsage()
         Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard self.isMonitoring else { return }
             self.updateSystemStats()
         }
         
@@ -807,20 +813,11 @@ class StatsManager: ObservableObject {
         let breakdown: CPULoadBreakdown
 
         if let previous = previousCPULoadInfo {
-            let userDiff = Double(info.cpu_ticks.0 - previous.cpu_ticks.0)
-            let systemDiff = Double(info.cpu_ticks.1 - previous.cpu_ticks.1)
-            let idleDiff = Double(info.cpu_ticks.2 - previous.cpu_ticks.2)
-            let niceDiff = Double(info.cpu_ticks.3 - previous.cpu_ticks.3)
-            let total = userDiff + systemDiff + idleDiff + niceDiff
-
-            if total > 0 {
-                let userPercent = ((userDiff + niceDiff) / total) * 100
-                let systemPercent = (systemDiff / total) * 100
-                let idlePercent = (idleDiff / total) * 100
+            if let delta = CPULoadBreakdown.between(previous: previous.cpu_ticks, current: info.cpu_ticks) {
                 breakdown = CPULoadBreakdown(
-                    user: clamped(userPercent),
-                    system: clamped(systemPercent),
-                    idle: clamped(idlePercent)
+                    user: clamped(delta.user),
+                    system: clamped(delta.system),
+                    idle: clamped(delta.idle)
                 )
             } else {
                 breakdown = cpuBreakdown
@@ -995,12 +992,13 @@ class StatsManager: ObservableObject {
         if let previousCpuInfo {
             for cpu in 0..<cpuCount {
                 let base = cpu * cpuStateMax
-                let user = cpuInfo[base + Int(CPU_STATE_USER)] - previousCpuInfo[base + Int(CPU_STATE_USER)]
-                let system = cpuInfo[base + Int(CPU_STATE_SYSTEM)] - previousCpuInfo[base + Int(CPU_STATE_SYSTEM)]
-                let nice = cpuInfo[base + Int(CPU_STATE_NICE)] - previousCpuInfo[base + Int(CPU_STATE_NICE)]
-                let idle = cpuInfo[base + Int(CPU_STATE_IDLE)] - previousCpuInfo[base + Int(CPU_STATE_IDLE)]
-                let inUse = user + system + nice
-                let total = inUse + idle
+                // Counters are unsigned 32-bit and wrap; signed `-` traps.
+                func delta(_ state: Int32) -> UInt64 {
+                    let index = base + Int(state)
+                    return UInt64(UInt32(bitPattern: cpuInfo[index]) &- UInt32(bitPattern: previousCpuInfo[index]))
+                }
+                let inUse = delta(CPU_STATE_USER) + delta(CPU_STATE_SYSTEM) + delta(CPU_STATE_NICE)
+                let total = inUse + delta(CPU_STATE_IDLE)
                 let percent = total > 0 ? Double(inUse) / Double(total) : 0
                 usages.append(CPUCoreUsage(id: cpu, usage: max(0, min(percent * 100, 100))))
             }

@@ -46,3 +46,25 @@ struct LoadAverage: Equatable {
     
     static let zero = LoadAverage(oneMinute: 0, fiveMinutes: 0, fifteenMinutes: 0)
 }
+
+extension CPULoadBreakdown {
+    /// Load between two cumulative tick samples (user, system, idle, nice).
+    /// Mach tick counters are 32-bit and wrap; `&-` gives the true delta across a
+    /// wrap where plain `-` traps (upstream crash on long uptimes). Nil if no time passed.
+    static func between(
+        previous: (UInt32, UInt32, UInt32, UInt32),
+        current: (UInt32, UInt32, UInt32, UInt32)
+    ) -> CPULoadBreakdown? {
+        let user = Double(current.0 &- previous.0)
+        let system = Double(current.1 &- previous.1)
+        let idle = Double(current.2 &- previous.2)
+        let nice = Double(current.3 &- previous.3)
+        let total = user + system + idle + nice
+        guard total > 0 else { return nil }
+        return CPULoadBreakdown(
+            user: (user + nice) / total * 100,
+            system: system / total * 100,
+            idle: idle / total * 100
+        )
+    }
+}

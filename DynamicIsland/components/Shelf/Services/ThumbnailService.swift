@@ -28,7 +28,14 @@ import UniformTypeIdentifiers
 actor ThumbnailService {
     static let shared = ThumbnailService()
 
-    private var cache: [String: NSImage] = [:]
+    // NSCache evicts under memory pressure; the dictionary it replaced grew without bound (A5).
+    private let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 300
+        cache.totalCostLimit = 64 * 1024 * 1024
+        return cache
+    }()
+    private var keysByPath: [String: Set<String>] = [:]
     private var pendingRequests: [String: Task<NSImage?, Never>] = [:]
     private let thumbnailGenerator = QLThumbnailGenerator.shared
 
@@ -37,7 +44,7 @@ actor ThumbnailService {
     func thumbnail(for url: URL, size: CGSize) async -> NSImage? {
         let cacheKey = "\(url.path)_\(size.width)x\(size.height)"
         
-        if let cached = cache[cacheKey] {
+        if let cached = cache.object(forKey: cacheKey as NSString) {
             return cached
         }
         
@@ -48,7 +55,7 @@ actor ThumbnailService {
         let task = Task<NSImage?, Never> {
             let thumbnail = await generateQuickLookThumbnail(for: url, size: size)
             if let thumbnail = thumbnail {
-                cache[cacheKey] = thumbnail
+                store(thumbnail, forKey: cacheKey, path: url.path)
             }
             pendingRequests[cacheKey] = nil
             return thumbnail
@@ -59,11 +66,21 @@ actor ThumbnailService {
     }
     
     func clearCache() {
-        cache.removeAll()
+        cache.removeAllObjects()
+        keysByPath.removeAll()
     }
     
     func clearCache(for url: URL) {
-        cache = cache.filter { !$0.key.starts(with: url.path) }
+        for key in keysByPath.removeValue(forKey: url.path) ?? [] {
+            cache.removeObject(forKey: key as NSString)
+        }
+    }
+
+    private func store(_ image: NSImage, forKey key: String, path: String) {
+        let pixels = image.representations.map { $0.pixelsWide * $0.pixelsHigh }.max() ?? 0
+        let cost = pixels > 0 ? pixels * 4 : Int(image.size.width * image.size.height * 4)
+        cache.setObject(image, forKey: key as NSString, cost: cost)
+        keysByPath[path, default: []].insert(key)
     }
     
     // MARK: - Private Methods

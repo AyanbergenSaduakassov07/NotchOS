@@ -807,25 +807,16 @@ final class FullScreenArtworkWindowManager: ObservableObject {
     }
 
     private nonisolated func encodeToPNG(_ image: NSImage) -> Data? {
-        guard let tiffData = image.tiffRepresentation,
-              let bitmap = NSBitmapImageRep(data: tiffData)
-        else { return nil }
-        return bitmap.representation(using: .png, properties: [:])
+        image.pngDataViaCGImage()
     }
 
     private nonisolated func imageFingerprint(for image: NSImage) -> String? {
-        guard let pngData = encodeToPNG(image) else { return nil }
-        var hasher = Hasher()
-        hasher.combine(pngData)
-        hasher.combine(Int(image.size.width.rounded()))
-        hasher.combine(Int(image.size.height.rounded()))
-        return String(hasher.finalize())
+        image.contentFingerprint()
     }
 
     private func encodeBlurredWallpaperPNG(from artwork: NSImage, targetPixelSize: CGSize) -> Data? {
-        guard let tiffData = artwork.tiffRepresentation,
-              let sourceImage = CIImage(data: tiffData)
-        else { return nil }
+        guard let artworkCGImage = artwork.cgImageRepresentation else { return nil }
+        let sourceImage = CIImage(cgImage: artworkCGImage)
 
         let targetRect = CGRect(origin: .zero, size: targetPixelSize)
         let sourceExtent = sourceImage.extent
@@ -878,11 +869,7 @@ final class FullScreenArtworkWindowManager: ObservableObject {
         gradient?.draw(in: NSRect(origin: .zero, size: renderedImage.size), angle: -90)
         composedImage.unlockFocus()
 
-        guard let finalTIFF = composedImage.tiffRepresentation,
-              let finalBitmap = NSBitmapImageRep(data: finalTIFF)
-        else { return nil }
-
-        return finalBitmap.representation(using: .png, properties: [:])
+        return composedImage.pngDataViaCGImage()
     }
 
     private func applyDeferredStaticFallback() {

@@ -39,8 +39,11 @@ struct DynamicNotchApp: App {
         // Skip Sparkle's launch-time update check during UI testing.
         // The AtollUpdaterDelegate overrides the feed URL at runtime
         // based on the user's selected update channel.
+        // Atoll Optimized: the updater is never started. Upstream's appcast would
+        // replace this fork with the official build. "Check for Updates" stays visible
+        // but disabled because canCheckForUpdates is false while stopped.
         updaterController = SPUStandardUpdaterController(
-            startingUpdater: !AppRuntimeEnvironment.isUITesting,
+            startingUpdater: false,
             updaterDelegate: updaterDelegate, userDriverDelegate: nil)
 
         // Initialize the settings window controller with the updater controller

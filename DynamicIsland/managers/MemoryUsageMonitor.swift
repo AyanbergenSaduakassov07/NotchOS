@@ -29,6 +29,9 @@ final class MemoryUsageMonitor {
 #else
     private let thresholdBytes: UInt64 = 1_024 * 1_024 * 1_024
 #endif
+    private static let softBudgetBytes: UInt64 = 400 * 1_024 * 1_024
+    private lazy var policy = MemoryBudgetPolicy(softBudgetBytes: Self.softBudgetBytes, hardLimitBytes: thresholdBytes)
+    private var pressureSource: DispatchSourceMemoryPressure?
     private let pollInterval: TimeInterval = 8 // Clamp within 5-10 seconds to limit battery impact
     private let restartCooldown: TimeInterval = 300
     private let logSampleInterval: TimeInterval = 300
@@ -38,6 +41,7 @@ final class MemoryUsageMonitor {
 
     func startMonitoring() {
         guard monitorTask == nil else { return }
+        startPressureSource()
         monitorTask = Task { [weak self] in
             guard let self else { return }
             while !Task.isCancelled {
@@ -54,16 +58,45 @@ final class MemoryUsageMonitor {
     func stopMonitoring() {
         monitorTask?.cancel()
         monitorTask = nil
+        pressureSource?.cancel()
+        pressureSource = nil
+    }
+
+    private func startPressureSource() {
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let source = self.pressureSource else { return }
+                let level = source.data.contains(.critical) ? "critical" : "warning"
+                Logger.log("[MemoryMonitor] System memory pressure \(level); purging caches", category: .warning)
+                self.purgeCaches()
+            }
+        }
+        source.resume()
+        pressureSource = source
     }
 
     private func evaluateMemoryFootprint() async {
-        guard let usage = currentResidentSize() else { return }
-        if usage >= thresholdBytes {
+        guard let usage = currentFootprint() else { return }
+        switch policy.evaluate(footprint: usage) {
+        case .purge:
+            Logger.log("[MemoryMonitor] Footprint \(formatMegabytes(usage)) MB over budget; purging caches", category: .warning)
+            purgeCaches()
+        case .offerRestart:
             restartIfNeeded(currentUsage: usage)
-        } else if Date().timeIntervalSince(lastLogSample) >= logSampleInterval {
-            lastLogSample = Date()
-            Logger.log("[MemoryMonitor] Resident usage: \(formatMegabytes(usage)) MB", category: .memory)
+        case .none:
+            if Date().timeIntervalSince(lastLogSample) >= logSampleInterval {
+                lastLogSample = Date()
+                Logger.log("[MemoryMonitor] Footprint: \(formatMegabytes(usage)) MB", category: .memory)
+            }
         }
+    }
+
+    /// Releases rebuildable caches only; nothing the user created is touched.
+    private func purgeCaches() {
+        ImageService.shared.purgeMemoryCache()
+        URLCache.shared.removeAllCachedResponses()
+        Task { await ThumbnailService.shared.clearCache() }
     }
 
     private func restartIfNeeded(currentUsage: UInt64) {
@@ -110,19 +143,21 @@ final class MemoryUsageMonitor {
         }
     }
 
-    private func currentResidentSize() -> UInt64? {
-        var info = mach_task_basic_info()
-        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size) / 4
+    /// `phys_footprint` is what Activity Monitor's "Memory" column and jetsam use;
+    /// `resident_size` counts shared and compressed pages differently.
+    private func currentFootprint() -> UInt64? {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
         guard result == KERN_SUCCESS else {
             Logger.log("[MemoryMonitor] task_info failed with code \(result)", category: .error)
             return nil
         }
-        return UInt64(info.resident_size)
+        return info.phys_footprint
     }
 
     private func formatMegabytes(_ bytes: UInt64) -> String {

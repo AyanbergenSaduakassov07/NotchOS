@@ -51,6 +51,14 @@ public final class ImageService: ImageServiceProtocol {
         performLegacyCacheCleanupIfNeeded()
     }
 
+    /// Drops the in-memory half of the artwork URL cache; the disk cache is kept.
+    func purgeMemoryCache() {
+        guard let cache = session.configuration.urlCache else { return }
+        let capacity = cache.memoryCapacity
+        cache.memoryCapacity = 0
+        cache.memoryCapacity = capacity
+    }
+
     private func performLegacyCacheCleanupIfNeeded() {
 
         if !Defaults[.didClearLegacyURLCacheV1] {

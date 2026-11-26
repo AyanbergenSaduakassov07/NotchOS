@@ -2183,8 +2183,11 @@ private final class AirPodsListeningModeLogObserver {
     private var process: Process?
     private let queue = DispatchQueue(label: "com.dynamicisland.airpods-listening-log", qos: .utility)
     private var lineBuffer = ""
+    private var shouldRun = false
+    private static let restartDelay: TimeInterval = 30
 
     func start() {
+        shouldRun = true
         guard process == nil else { return }
 
         let process = Process()
@@ -2201,12 +2204,14 @@ private final class AirPodsListeningModeLogObserver {
         process.standardOutput = outputPipe
         process.standardError = Pipe()
 
-        outputPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
+        outputPipe.fileHandleForReading.readChunksUntilEOF { [weak self] data in
+            guard let text = String(data: data, encoding: .utf8) else { return }
             self?.queue.async {
                 self?.consume(text)
             }
+        }
+        process.terminationHandler = { [weak self] finished in
+            DispatchQueue.main.async { self?.handleTermination(of: finished) }
         }
 
         do {
@@ -2220,8 +2225,23 @@ private final class AirPodsListeningModeLogObserver {
     }
 
     func stop() {
-        process?.terminate()
+        shouldRun = false
+        guard let running = process else { return }
         process = nil
+        (running.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
+        running.terminate()
+    }
+
+    /// `log stream` can exit on its own (sleep/wake, logd restart). Restart it
+    /// after a delay while the feature is still enabled, instead of going silent.
+    private func handleTermination(of finished: Process) {
+        guard process === finished else { return }
+        process = nil
+        guard shouldRun else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.restartDelay) { [weak self] in
+            guard let self, self.shouldRun else { return }
+            self.start()
+        }
     }
 
     private func consume(_ text: String) {

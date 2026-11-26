@@ -165,3 +165,6 @@ implementation_plan.md
 walkthrough.md
 TemporaryAssets/
 *.profraw
+
+# Atoll Optimized: keep the fork plan tracked
+!docs/IMPLEMENTATION_PLAN.md

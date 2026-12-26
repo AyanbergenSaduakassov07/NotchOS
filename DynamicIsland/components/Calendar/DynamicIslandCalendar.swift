@@ -1003,6 +1003,14 @@ private struct StandaloneEventCardList: View {
                         .lineLimit(1)
                 }
 
+                TimelineView(.everyMinute) { context in
+                    if let countdown = MeetingCountdown.label(until: event.start, now: context.date) {
+                        Text(countdown)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(.orange)
+                    }
+                }
+
                 if let conferenceURL = event.conferenceURL {
                     ConferenceJoinButton(url: conferenceURL, event: event)
                 }

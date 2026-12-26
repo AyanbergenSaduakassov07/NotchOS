@@ -30,7 +30,8 @@ struct HUDNumericLabel: View {
     var animation: Animation = .interactiveSpring(response: 0.35, dampingFraction: 0.75, blendDuration: 0.15)
     
     @State private var animatedValue: CGFloat = 0
-    
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Text(formattedValue)
             .font(font)
@@ -42,7 +43,7 @@ struct HUDNumericLabel: View {
                 animatedValue = value
             }
             .onChange(of: value) { newValue in
-                withAnimation(animation) {
+                withAnimation(MotionTokens.curve(animation, reduceMotion: reduceMotion)) {
                     animatedValue = newValue
                 }
             }

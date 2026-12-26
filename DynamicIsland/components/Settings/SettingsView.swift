@@ -8043,6 +8043,19 @@ struct StatsSettings: View {
 
             if enableLLMUsageFeature {
                 Section {
+                    Defaults.Toggle(key: .quotaAlertsEnabled) {
+                        Text("Notify when a quota window reaches 90%")
+                    }
+                } header: {
+                    Text("Alerts")
+                } footer: {
+                    Text("Sends one notification per quota window when it crosses 90% used. It is offered again after the window resets.")
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(.secondary)
+                        .font(.caption)
+                }
+
+                Section {
                     Defaults.Toggle(key: .enableClaudeProvider) {
                         Text("Claude")
                     }

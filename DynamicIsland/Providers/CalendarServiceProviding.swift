@@ -283,6 +283,31 @@ extension EKCalendar {
     }
 }
 
+/// Meeting-service hosts (list follows MeetingBar's supported services). Matched on the
+/// domain boundary: a plain substring test accepted hosts like `zoom.us.example.com`.
+enum ConferenceLink {
+    static let hosts = [
+        "zoom.us", "zoomgov.com",
+        "teams.microsoft.com", "teams.live.com",
+        "meet.google.com",
+        "webex.com",
+        "gotomeeting.com", "meet.goto.com",
+        "bluejeans.com",
+        "whereby.com",
+        "meet.jit.si",
+        "discord.gg", "discord.com",
+        "facetime.apple.com",
+        "chime.aws",
+        "join.skype.com",
+        "around.co",
+    ]
+
+    static func isConference(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        return hosts.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+}
+
 private extension EKEvent {
     var currentUser: EKParticipant? {
         attendees?.first(where: \.isCurrentUser)
@@ -316,24 +341,8 @@ private extension EKEvent {
         return nil
     }
     
-    /// Check if a URL is likely a conference URL
     private func isConferenceURL(_ url: URL) -> Bool {
-        let host = url.host?.lowercased() ?? ""
-        let conferenceHosts = [
-            "zoom.us",
-            "teams.microsoft.com",
-            "meet.google.com",
-            "webex.com",
-            "gotomeeting.com",
-            "bluejeans.com",
-            "whereby.com",
-            "meet.jit.si",
-            "discord.gg",
-            "discord.com",
-            "facetime.apple.com"
-        ]
-        
-        return conferenceHosts.contains { host.contains($0) }
+        ConferenceLink.isConference(url)
     }
     
     /// Extract first valid conference URL from text

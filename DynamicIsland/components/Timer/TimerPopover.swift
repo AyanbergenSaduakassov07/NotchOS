@@ -49,8 +49,18 @@ struct TimerPopover: View {
                     .onChange(of: customHours) { _, _ in updateStoredCustomDuration() }
                     .onChange(of: customMinutes) { _, _ in updateStoredCustomDuration() }
                     .onChange(of: customSeconds) { _, _ in updateStoredCustomDuration() }
+
+                Button {
+                    timerManager.startPomodoro()
+                } label: {
+                    Label("Start Pomodoro (25 / 5 min)", systemImage: "timer")
+                        .font(.system(size: 13, weight: .medium))
+                        .frame(maxWidth: .infinity)
+                }
+                .atollGlassButton()
+                .controlSize(.regular)
             }
-            
+
             Divider()
                 .padding(.horizontal, -8)
             
@@ -184,8 +194,7 @@ private struct ActiveTimerSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.white.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .atollGlass(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
         .animation(.smooth, value: timerManager.isPaused)
     }
     
@@ -262,8 +271,7 @@ private struct CustomTimerSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.white.opacity(0.05))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .atollGlass(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
     }
     
     private var formattedDuration: String {
@@ -309,8 +317,7 @@ private struct PresetList: View {
                     .foregroundStyle(.secondary)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.05))
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .atollGlass(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
             } else {
                 ScrollView {
                     VStack(spacing: 8) {
@@ -365,9 +372,9 @@ private struct TimerPresetRow: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isActive ? preset.color.opacity(0.18) : Color.white.opacity(0.05))
+            .atollGlass(
+                RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous),
+                tint: isActive ? preset.color.opacity(0.18) : nil
             )
         }
         .buttonStyle(.plain)

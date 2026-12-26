@@ -11,6 +11,7 @@ final class LLMUsageManager: ObservableObject {
 
     private let injectedProviders: [UsageProvider]? // overrides the flag-based default when non-nil
     private var lastRefresh: Date = .distantPast
+    private var quotaTracker = QuotaAlertTracker()
     private static let minRefreshInterval: TimeInterval = 60
 
     init(providers: [UsageProvider]? = nil) {
@@ -46,6 +47,9 @@ final class LLMUsageManager: ObservableObject {
                 }
             }
             for await (id, result) in group { results[id] = result }
+        }
+        if Defaults[.quotaAlertsEnabled] {
+            QuotaAlertNotifier.post(quotaTracker.alerts(for: results, now: now))
         }
         isRefreshing = false
     }

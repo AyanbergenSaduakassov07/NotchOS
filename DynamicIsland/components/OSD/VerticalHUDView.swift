@@ -52,7 +52,8 @@ struct VerticalHUDView: View {
     @Default(.verticalHUDInteractive) var isInteractive
     
     @Environment(\.colorScheme) var colorScheme
-    
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // Interaction State
     @State private var isDragging: Bool = false
     @State private var isHovering: Bool = false
@@ -86,7 +87,7 @@ struct VerticalHUDView: View {
                             .fill(fillStyle)
                             .frame(height: geo.size.height * state.value)
                             // Super Smooth Fill
-                            .animation(.interactiveSpring(response: 0.55, dampingFraction: 0.85, blendDuration: 0.3), value: state.value)
+                            .animation(MotionTokens.curve(.interactiveSpring(response: 0.55, dampingFraction: 0.85, blendDuration: 0.3), reduceMotion: reduceMotion), value: state.value)
                     }
                 }
                 .clipShape(Capsule())
@@ -119,7 +120,7 @@ struct VerticalHUDView: View {
             .offset(y: stretchOffset)
             .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 4)
             .onHover { hovering in
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
+                withAnimation(MotionTokens.curve(.spring(response: 0.5, dampingFraction: 0.8), reduceMotion: reduceMotion)) {
                     isHovering = hovering
                 }
             }
@@ -132,7 +133,7 @@ struct VerticalHUDView: View {
                 
                 // Animate In (Maintain Stretch)
                 // If a new event comes in, this task is cancelled and restarted, keeping it stretched.
-                withAnimation(.interactiveSpring(response: 0.35, dampingFraction: 0.6)) {
+                withAnimation(MotionTokens.curve(.interactiveSpring(response: 0.35, dampingFraction: 0.6), reduceMotion: reduceMotion)) {
                     stretchAmount = stretch
                     stretchOffset = direction * (-stretch / 2)
                 }
@@ -141,7 +142,7 @@ struct VerticalHUDView: View {
                 try? await Task.sleep(nanoseconds: 150 * 1_000_000) // 150ms
                 
                 // Animate Back (only if not cancelled)
-                withAnimation(.spring(response: 0.55, dampingFraction: 0.65)) {
+                withAnimation(MotionTokens.curve(.spring(response: 0.55, dampingFraction: 0.65), reduceMotion: reduceMotion)) {
                     stretchAmount = 0
                     stretchOffset = 0
                 }
@@ -151,7 +152,7 @@ struct VerticalHUDView: View {
                     .onChanged { gesture in
                         guard isInteractive else { return }
                         
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
+                        withAnimation(MotionTokens.curve(.spring(response: 0.4, dampingFraction: 0.75), reduceMotion: reduceMotion)) {
                             isDragging = true
                         }
                         
@@ -164,7 +165,7 @@ struct VerticalHUDView: View {
                             let stretch = min(sqrt(abs(excess)) * 1.5, maxStretch) // Reduced multiplier (was 3.0)
                             state.value = 1.0
                             
-                            withAnimation(.interactiveSpring(response: 0.4, dampingFraction: 0.65)) { // Tighter damping
+                            withAnimation(MotionTokens.curve(.interactiveSpring(response: 0.4, dampingFraction: 0.65), reduceMotion: reduceMotion)) { // Tighter damping
                                 stretchAmount = stretch
                                 stretchOffset = -stretch / 2
                             }
@@ -173,13 +174,13 @@ struct VerticalHUDView: View {
                             let stretch = min(sqrt(abs(excess)) * 1.5, maxStretch) // Reduced multiplier
                             state.value = 0.0
                             
-                            withAnimation(.interactiveSpring(response: 0.4, dampingFraction: 0.65)) {
+                            withAnimation(MotionTokens.curve(.interactiveSpring(response: 0.4, dampingFraction: 0.65), reduceMotion: reduceMotion)) {
                                 stretchAmount = stretch
                                 stretchOffset = stretch / 2
                             }
                         } else {
                             state.value = percentage
-                            withAnimation(.interactiveSpring(response: 0.45, dampingFraction: 0.8)) {
+                            withAnimation(MotionTokens.curve(.interactiveSpring(response: 0.45, dampingFraction: 0.8), reduceMotion: reduceMotion)) {
                                 stretchAmount = 0
                                 stretchOffset = 0
                             }
@@ -187,7 +188,7 @@ struct VerticalHUDView: View {
                         updateSystemLevel(state.value)
                     }
                     .onEnded { _ in
-                        withAnimation(.spring(response: 0.55, dampingFraction: 0.7)) { // Tighter release
+                        withAnimation(MotionTokens.curve(.spring(response: 0.55, dampingFraction: 0.7), reduceMotion: reduceMotion)) { // Tighter release
                             isDragging = false
                             stretchAmount = 0
                             stretchOffset = 0

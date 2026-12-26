@@ -48,6 +48,14 @@ struct ModelUsage: Equatable, Identifiable {
     }
 }
 
+/// Token and cost totals for one model, split into today and this week (Antigravity).
+struct ModelTokenUsage: Equatable, Identifiable {
+    let model: String
+    let today: UsageTotals
+    let week: UsageTotals
+    var id: String { model }
+}
+
 struct UsageLimit: Equatable {
     let used: Double
     let limit: Double
@@ -62,6 +70,7 @@ struct UsageSnapshot: Equatable {
     var sessionLimit: UsageLimit? = nil // 5h window quota
     var weekLimit: UsageLimit? = nil // 7d window quota
     var models: [ModelUsage] = []
+    var modelTokens: [ModelTokenUsage] = [] // Per-model token and cost split (Antigravity)
     var plan: String? = nil // Subscription plan label (e.g. "Max 5x"); provided by Claude only, nil otherwise.
     var newAPIAccounts: [NewAPIAccountSnapshot] = []
     var lastUpdated: Date = .distantPast

@@ -4,6 +4,8 @@ import os
 struct AntigravityUsageProvider: UsageProvider {
     let id: ProviderID = .antigravity
     let session: URLSession
+    /// Shared by copies of this provider (the manager keeps one instance), so the walk resumes across refreshes.
+    let replyCache = AntigravityReplyCache()
     private static let log = os.Logger(subsystem: "com.atoll.DynamicIsland", category: "AntigravityUsage")
 
     init(session: URLSession = URLSession(configuration: .ephemeral)) {
@@ -82,26 +84,23 @@ struct AntigravityUsageProvider: UsageProvider {
             task.standardOutput = pipe
             task.standardError = Pipe()
 
-            do { try task.run() } catch { return nil }
-
-            let timeoutTask = Task {
-                try await Task.sleep(nanoseconds: 3_000_000_000)
-                task.terminate()
-            }
-
             // Blocking on waitUntilExit() defeats withTimeout cancellation and
             // strands the process on the cooperative pool; resume from the
-            // termination handler instead and terminate on cancellation.
-            await withTaskCancellationHandler {
-                await withCheckedContinuation { continuation in
-                    task.terminationHandler = { _ in
-                        continuation.resume()
+            // termination handler instead and terminate on cancellation. The handler
+            // must be set before run(): a process that exits first would never resume.
+            let didLaunch: Bool = await withTaskCancellationHandler {
+                await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+                    task.terminationHandler = { _ in continuation.resume(returning: true) }
+                    do {
+                        try task.run()
+                    } catch {
+                        continuation.resume(returning: false)
                     }
                 }
             } onCancel: {
-                task.terminate()
+                if task.isRunning { task.terminate() }
             }
-            timeoutTask.cancel()
+            guard didLaunch else { return nil }
 
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             guard task.terminationStatus == 0,
@@ -111,7 +110,7 @@ struct AntigravityUsageProvider: UsageProvider {
         }
     }
 
-    private func extractToken(from raw: String) -> AntigravityKeychainToken? {
+    func extractToken(from raw: String) -> AntigravityKeychainToken? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
@@ -157,17 +156,27 @@ struct AntigravityUsageProvider: UsageProvider {
         }
         Self.log.info("Antigravity LS: quota via \(endpoint.scheme, privacy: .public):\(endpoint.port, privacy: .public)")
         var snapshot = quota
-        // Token usage is a separate, slower walk over conversation history; a failure or
-        // timeout there must not take the quota gauges down with it.
+        // Token usage is a separate, slower walk over conversation history. A walk cut short by
+        // the timeout keeps the conversations it finished in the cache, and the totals are built
+        // from that cache either way, so a failure here never takes the quota gauges down.
+        let modelIds: [String: String]
         do {
-            if let usage = try await withTimeout(seconds: 10, operation: { try await self.fetchTokenUsage(endpoint: endpoint, now: now) }) {
-                snapshot.today = usage.today
-                snapshot.week = usage.week
-                snapshot.session = usage.session
-            }
+            modelIds = try await fetchModelIds(endpoint: endpoint)
         } catch {
-            Self.log.info("Antigravity token usage unavailable: \(String(describing: error), privacy: .public)")
+            Self.log.info("Antigravity model ids unavailable: \(String(describing: error), privacy: .public)")
+            modelIds = [:]
         }
+        do {
+            try await withTimeout(seconds: 10) { try await self.walkTrajectories(endpoint: endpoint, now: now) }
+        } catch {
+            Self.log.info("Antigravity token walk stopped early: \(String(describing: error), privacy: .public)")
+        }
+        let accumulator = tokenAccumulator(modelIds: modelIds, now: now)
+        snapshot.today = accumulator.overall.today
+        snapshot.week = accumulator.overall.week
+        snapshot.session = accumulator.overall.session
+        snapshot.modelTokens = accumulator.modelRows()
+        Self.log.info("Antigravity token usage: \(snapshot.week.totalTokens, privacy: .public) tokens this week, \(snapshot.modelTokens.count, privacy: .public) models")
         return snapshot
     }
 
@@ -390,12 +399,6 @@ struct AntigravityUsageProvider: UsageProvider {
 
     // MARK: - Token usage from conversation history
 
-    private struct TokenUsageWindows {
-        var today = UsageTotals()
-        var week = UsageTotals()
-        var session = UsageTotals()
-    }
-
     private static let stepDate: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -415,29 +418,44 @@ struct AntigravityUsageProvider: UsageProvider {
         return stepDate.date(from: s) ?? stepDatePlain.date(from: s)
     }
 
-    /// Walks every conversation the language server knows about that was touched in the
-    /// last week, reads the per-response `metadata.modelUsage` counters the server records
-    /// on each model reply, and prices them like the Claude/Codex log parsers do.
-    ///
-    /// Model ids in those counters are opaque placeholders ("MODEL_PLACEHOLDER_M298");
-    /// `GetUserStatus` maps them to public ids ("gemini-3.7-flash-high") for pricing.
-    private func fetchTokenUsage(endpoint: LSEndpoint, now: Date) async throws -> TokenUsageWindows? {
-        let weekStart = now.addingTimeInterval(-7 * 86400)
-        let sessionStart = now.addingTimeInterval(-5 * 3600)
-        let cal = Calendar.current
+    private static let stepPageSize = 50
 
-        var modelIds: [String: String] = [:]
-        if let statusData = try await callLS(scheme: endpoint.scheme, port: endpoint.port, csrf: endpoint.csrf, method: "GetUserStatus"),
-           let status = try? JSONSerialization.jsonObject(with: statusData) as? [String: Any],
-           let configs = ((status["userStatus"] as? [String: Any])?["cascadeModelConfigData"] as? [String: Any])?["clientModelConfigs"] as? [[String: Any]] {
-            for c in configs {
-                let alias = c["modelOrAlias"] as? [String: Any]
-                guard let placeholder = (alias?["model"] as? String) ?? (alias?["alias"] as? String) else { continue }
-                if let id = c["modelId"] as? String, !id.isEmpty { modelIds[placeholder] = id }
-            }
+    /// Fetches model replies for every conversation touched in the last week. A conversation is
+    /// refetched only when its step count or last-modified time changes; finished ones stay in
+    /// `replyCache`, so a walk cut short by the timeout still makes progress on the next refresh.
+    private func walkTrajectories(endpoint: LSEndpoint, now: Date) async throws {
+        guard let summaries = try await fetchTrajectorySummaries(endpoint: endpoint) else { return }
+        replyCache.retain(Set(summaries.keys))
+        let weekStart = now.addingTimeInterval(-AntigravityUsageAccumulator.weekSeconds)
+
+        for (cascadeId, summary) in summaries {
+            if let modified = Self.date(summary["lastModifiedTime"]), modified < weekStart { continue }
+            let stepCount = Self.number(summary["stepCount"])
+            let stamp = "\(stepCount)|\(String(describing: summary["lastModifiedTime"] ?? ""))"
+            guard stepCount > 0, replyCache.entry(for: cascadeId)?.stamp != stamp else { continue }
+            guard let replies = try await fetchReplies(endpoint: endpoint, cascadeId: cascadeId, stepCount: stepCount) else { continue }
+            replyCache.store(AntigravityReplyCache.Entry(stamp: stamp, replies: replies), for: cascadeId)
         }
+    }
 
+    /// Maps opaque model placeholders ("MODEL_PLACEHOLDER_M298") to public ids ("gemini-3.7-flash-high").
+    private func fetchModelIds(endpoint: LSEndpoint) async throws -> [String: String] {
+        guard let statusData = try await callLS(scheme: endpoint.scheme, port: endpoint.port, csrf: endpoint.csrf, method: "GetUserStatus"),
+              let status = try? JSONSerialization.jsonObject(with: statusData) as? [String: Any],
+              let configs = ((status["userStatus"] as? [String: Any])?["cascadeModelConfigData"] as? [String: Any])?["clientModelConfigs"] as? [[String: Any]] else {
+            return [:]
+        }
+        var modelIds: [String: String] = [:]
+        for config in configs {
+            let alias = config["modelOrAlias"] as? [String: Any]
+            guard let placeholder = (alias?["model"] as? String) ?? (alias?["alias"] as? String) else { continue }
+            if let id = config["modelId"] as? String, !id.isEmpty { modelIds[placeholder] = id }
+        }
         Self.log.debug("Antigravity LS: \(modelIds.count, privacy: .public) model ids mapped")
+        return modelIds
+    }
+
+    private func fetchTrajectorySummaries(endpoint: LSEndpoint) async throws -> [String: [String: Any]]? {
         guard let listData = try await callLS(scheme: endpoint.scheme, port: endpoint.port, csrf: endpoint.csrf, method: "GetAllCascadeTrajectories") else {
             Self.log.info("Antigravity LS: GetAllCascadeTrajectories failed")
             return nil
@@ -447,62 +465,53 @@ struct AntigravityUsageProvider: UsageProvider {
             Self.log.info("Antigravity LS: unexpected trajectory list shape (\(listData.count, privacy: .public) bytes)")
             return nil
         }
-        Self.log.debug("Antigravity LS: \(summaries.count, privacy: .public) trajectories")
+        return summaries
+    }
 
-        var windows = TokenUsageWindows()
-        var seen = Set<String>()
-        var replies = 0
-
-        for (cascadeId, summary) in summaries {
-            if let modified = Self.date(summary["lastModifiedTime"]), modified < weekStart { continue }
-            let stepCount = Self.number(summary["stepCount"])
-            guard stepCount > 0 else { continue }
-
-            var start = 0
-            while start < stepCount {
-                let end = min(start + 50, stepCount)
-                let params: [String: Any] = ["cascadeId": cascadeId, "startIndex": start, "endIndex": end]
-                guard let data = try await callLS(scheme: endpoint.scheme, port: endpoint.port, csrf: endpoint.csrf, method: "GetCascadeTrajectorySteps", params: params),
-                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                      let steps = obj["steps"] as? [[String: Any]] else {
-                    Self.log.info("Antigravity LS: steps \(start, privacy: .public)-\(end, privacy: .public) of \(cascadeId, privacy: .public) failed")
-                    break
-                }
-
-                for step in steps {
-                    guard let meta = step["metadata"] as? [String: Any],
-                          let usage = meta["modelUsage"] as? [String: Any],
-                          let ts = Self.date(meta["createdAt"]), ts >= weekStart else { continue }
-                    if let messageId = usage["messageId"] as? String {
-                        if seen.contains(messageId) { continue }
-                        seen.insert(messageId)
-                    }
-                    let input = Self.number(usage["inputTokens"])
-                    let output = Self.number(usage["outputTokens"])
-                    let cacheRead = min(input, Self.number(usage["cacheReadTokens"]))
-                    guard input + output > 0 else { continue }
-
-                    let placeholder = usage["model"] as? String ?? "unknown"
-                    let model = modelIds[placeholder] ?? placeholder
-                    let cost = ModelPricing.cost(model: model, inputTokens: input - cacheRead, outputTokens: output, cacheReadTokens: cacheRead)
-
-                    func add(_ t: inout UsageTotals) {
-                        t.inputTokens += input
-                        t.outputTokens += output
-                        if let cost { t.costUSD += cost } else { t.hasUnpricedModel = true }
-                    }
-                    add(&windows.week)
-                    if cal.isDate(ts, inSameDayAs: now) { add(&windows.today) }
-                    if ts >= sessionStart { add(&windows.session) }
-                    replies += 1
-                }
-                if steps.isEmpty { break }
-                start = end
+    /// Returns nil when any page fails, so the partial conversation is not cached and is retried.
+    private func fetchReplies(endpoint: LSEndpoint, cascadeId: String, stepCount: Int) async throws -> [AntigravityReply]? {
+        var replies: [AntigravityReply] = []
+        var start = 0
+        while start < stepCount {
+            let end = min(start + Self.stepPageSize, stepCount)
+            let params: [String: Any] = ["cascadeId": cascadeId, "startIndex": start, "endIndex": end]
+            guard let data = try await callLS(scheme: endpoint.scheme, port: endpoint.port, csrf: endpoint.csrf, method: "GetCascadeTrajectorySteps", params: params),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let steps = obj["steps"] as? [[String: Any]] else {
+                Self.log.info("Antigravity LS: steps \(start, privacy: .public)-\(end, privacy: .public) failed")
+                return nil
             }
+            if steps.isEmpty { break }
+            replies += steps.compactMap(Self.reply(from:))
+            start = end
         }
+        return replies
+    }
 
-        Self.log.info("Antigravity token usage: \(replies, privacy: .public) replies, week \(windows.week.totalTokens, privacy: .public) tokens")
-        return windows
+    /// One trajectory step as a reply record; nil when the step carries no model usage.
+    static func reply(from step: [String: Any]) -> AntigravityReply? {
+        guard let meta = step["metadata"] as? [String: Any],
+              let usage = meta["modelUsage"] as? [String: Any],
+              let timestamp = date(meta["createdAt"]) else { return nil }
+        return AntigravityReply(
+            messageId: usage["messageId"] as? String,
+            modelPlaceholder: usage["model"] as? String ?? "unknown",
+            inputTokens: number(usage["inputTokens"]),
+            outputTokens: number(usage["outputTokens"]),
+            cacheReadTokens: number(usage["cacheReadTokens"]),
+            timestamp: timestamp
+        )
+    }
+
+    /// Totals over every cached reply, priced per model.
+    private func tokenAccumulator(modelIds: [String: String], now: Date) -> AntigravityUsageAccumulator {
+        var accumulator = AntigravityUsageAccumulator(now: now) { model, input, output, cacheRead in
+            ModelPricing.cost(model: model, inputTokens: input - cacheRead, outputTokens: output, cacheReadTokens: cacheRead)
+        }
+        for reply in replyCache.allReplies() {
+            accumulator.record(reply, model: modelIds[reply.modelPlaceholder] ?? reply.modelPlaceholder)
+        }
+        return accumulator
     }
 
     private func parseQuotaSummary(_ data: Data, now: Date) -> UsageSnapshot? {
@@ -648,7 +657,10 @@ struct AntigravityUsageProvider: UsageProvider {
         }
     }
 
-    private func cloudCodeCall(path: String, baseURL: String, token: AntigravityKeychainToken) async throws -> Data? {
+    /// Returns the body on 2xx, nil on transport or other HTTP failures, and throws
+    /// `notConfigured` on 401/403 so an expired login reaches the user instead of
+    /// looking like "no data".
+    func cloudCodeCall(path: String, baseURL: String, token: AntigravityKeychainToken) async throws -> Data? {
         guard let accessToken = token.accessToken,
               let url = URL(string: baseURL + path) else { return nil }
 
@@ -660,18 +672,19 @@ struct AntigravityUsageProvider: UsageProvider {
         request.httpBody = "{}".data(using: .utf8)
         request.timeoutInterval = 8
 
+        let data: Data
+        let response: URLResponse
         do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return nil }
-            if http.statusCode == 401 || http.statusCode == 403 {
-                throw UsageError.notConfigured("Antigravity auth expired")
-            }
-            if (200..<300).contains(http.statusCode) {
-                return data
-            }
+            (data, response) = try await session.data(for: request)
         } catch {
+            Self.log.info("Antigravity cloud call \(path, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            return nil
         }
-        return nil
+        guard let http = response as? HTTPURLResponse else { return nil }
+        if http.statusCode == 401 || http.statusCode == 403 {
+            throw UsageError.notConfigured("Antigravity auth expired")
+        }
+        return (200..<300).contains(http.statusCode) ? data : nil
     }
 
     private func parseCloudCodeModels(_ data: Data, now: Date) -> UsageSnapshot? {

@@ -36,6 +36,7 @@ import UIKit
 
 @MainActor
 struct ContentView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Default(.pinnedLyricContext) private var pinnedLyricContext
     @Default(.pinLyricsWhenClosed) private var pinLyricsWhenClosed
     @Default(.enableLyrics) private var enableLyrics
@@ -691,18 +692,19 @@ struct ContentView: View {
     private var configuredMainLayout: some View {
         mainLayoutBase
             .conditionalModifier(!useModernCloseAnimation) { view in
-                let hoverAnimation = Animation.bouncy.speed(1.2)
-                let notchStateAnimation = Animation.spring(response: 0.42, dampingFraction: 1.0, blendDuration: 0)
+                let hoverAnimation = reduceMotion ? MotionTokens.style(for: .hover, reduceMotion: true).animation : Animation.bouncy.speed(1.2)
+                let notchStateAnimation = MotionTokens.style(for: .stateChange, reduceMotion: reduceMotion).animation
+                let blurAnimation = reduceMotion ? MotionTokens.style(for: .stateChange, reduceMotion: true).animation : Animation.interactiveSpring(dampingFraction: 1.2)
                 return view
                     .animation(hoverAnimation, value: isHovering)
                     .animation(notchStateAnimation, value: vm.notchState)
                     .animation(.smooth, value: gestureProgress)
-                    .transition(.blurReplace.animation(.interactiveSpring(dampingFraction: 1.2)))
+                    .transition(.blurReplace.animation(blurAnimation))
             }
             .conditionalModifier(useModernCloseAnimation) { view in
-                let hoverAnimation = Animation.bouncy.speed(1.2)
-                let openAnimation = Animation.spring(response: 0.42, dampingFraction: 1.0, blendDuration: 0)
-                let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
+                let hoverAnimation = reduceMotion ? MotionTokens.style(for: .hover, reduceMotion: true).animation : Animation.bouncy.speed(1.2)
+                let openAnimation = MotionTokens.style(for: .stateChange, reduceMotion: reduceMotion).animation
+                let closeAnimation = reduceMotion ? MotionTokens.style(for: .stateChange, reduceMotion: true).animation : Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
                 let notchAnimation = vm.notchState == .open ? openAnimation : closeAnimation
                 return view
                     .animation(hoverAnimation, value: isHovering)

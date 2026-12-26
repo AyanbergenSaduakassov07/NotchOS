@@ -32,7 +32,8 @@ struct CircularHUDView: View {
     @Default(.circularHUDUseAccentColor) var useAccentColor
     
     @Environment(\.colorScheme) var colorScheme
-    
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @Default(.useColorCodedVolumeDisplay) var useColorCodedVolume
     @Default(.useSmoothColorGradient) var useSmoothGradient
     
@@ -59,8 +60,8 @@ struct CircularHUDView: View {
                 .stroke(strokeStyle, style: StrokeStyle(lineWidth: strokeWidth * 1.5, lineCap: .round))
                 .rotationEffect(.degrees(90))
                 .frame(width: size, height: size)
-                .animation(.interactiveSpring(response: 0.35, dampingFraction: 0.85, blendDuration: 0), value: value)
-            
+                .animation(MotionTokens.curve(.interactiveSpring(response: 0.35, dampingFraction: 0.85, blendDuration: 0), reduceMotion: reduceMotion), value: value)
+
             // 3. The "Ball" Indicator (Oversized White Pallino)
             GeometryReader { geometry in
                 let radius = size / 2
@@ -76,7 +77,7 @@ struct CircularHUDView: View {
                     .frame(width: trackWidth * 1.45, height: trackWidth * 1.45)
                     .shadow(color: .black.opacity(0.45), radius: 2, x: 0, y: 1.2)
                     .position(x: x, y: y)
-                    .animation(.interactiveSpring(response: 0.35, dampingFraction: 0.85, blendDuration: 0), value: value)
+                    .animation(MotionTokens.curve(.interactiveSpring(response: 0.35, dampingFraction: 0.85, blendDuration: 0), reduceMotion: reduceMotion), value: value)
             }
             .frame(width: size, height: size)
             
@@ -86,7 +87,7 @@ struct CircularHUDView: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.white)
                 .contentTransition(.symbolEffect(.replace))
-                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: symbolName)
+                .animation(MotionTokens.curve(.spring(response: 0.3, dampingFraction: 0.6), reduceMotion: reduceMotion), value: symbolName)
             
             // Bottom Value Label
             if showValue {

@@ -18,6 +18,8 @@
 
 import SwiftUI
 import Defaults
+import AppKit
+import UniformTypeIdentifiers
 
 enum AntigravityPool: String, CaseIterable {
     case gemini = "Gemini"
@@ -43,7 +45,32 @@ struct NotchLLMUsageView: View {
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .environment(\.colorScheme, .dark)
+        .overlay(alignment: .topTrailing) {
+            Button(action: exportCSV) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.caption2)
+            }
+            .atollGlassButton()
+            .controlSize(.small)
+            .help("Export usage as CSV")
+        }
         .onAppear { manager.refreshAll() }
+    }
+
+    private func exportCSV() {
+        let csv = UsageCSVExporter.csv(from: manager.results)
+        let panel = NSSavePanel()
+        panel.title = "Export LLM usage"
+        panel.nameFieldStringValue = "llm-usage.csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try csv.write(to: url, atomically: true, encoding: .utf8)
+            } catch {
+                Logger.log("[LLMUsage] CSV export failed: \(error.localizedDescription)", category: .error)
+            }
+        }
     }
 
     @ViewBuilder
@@ -94,7 +121,7 @@ struct NotchLLMUsageView: View {
         // (the intent behind the former fixed card height) without a hard-coded size
         // that either clips content or leaves blank space.
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        .atollGlass(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
     }
 
     @ViewBuilder
@@ -126,35 +153,59 @@ struct NotchLLMUsageView: View {
     }
 
     private func antigravitySuccess(_ snap: UsageSnapshot) -> some View {
-        let isGemini = antigravityPool == .gemini
-        let targetPool = isGemini ? "gemini" : "claude"
-        
-        // Filter models by pool
-        let sessionModel = snap.models.first { $0.model == "Session" && $0.pool == targetPool }
-        let weeklyModel = snap.models.first { $0.model == "Weekly" && $0.pool == targetPool }
-        
-        // Helper to create UsageLimit from model
-        func limitFromModel(_ model: ModelUsage?) -> UsageLimit? {
-            guard let model = model else { return nil }
-            let fraction = model.totals.costUSD
-            let usedPct = (1 - max(0, min(1, fraction))) * 100
-            return UsageLimit(used: usedPct, limit: 100, resetsAt: model.resetsAt)
-        }
-        
+        let targetPool = antigravityPool == .gemini ? "gemini" : "claude"
+        // Every quota bucket in the selected pool, least remaining first.
+        let poolQuotas = snap.models
+            .filter { $0.pool == targetPool }
+            .sorted { $0.totals.costUSD < $1.totals.costUSD }
+        let tokenRows = snap.modelTokens.sorted { $0.week.totalTokens > $1.week.totalTokens }
+        let visibleRowCount = 6
+
         return VStack(alignment: .leading, spacing: 6) {
-            if let limit = limitFromModel(sessionModel) {
-                quotaGauge("Session", limit)
+            ForEach(poolQuotas) { model in
+                quotaGauge(model.model, antigravityQuotaLimit(model))
             }
-            if let limit = limitFromModel(weeklyModel) {
-                quotaGauge("Weekly", limit)
-            }
-            
-            // Token counts and estimated cost read from the language server's
-            // conversation history (all pools; Antigravity does not split them).
+
+            // Token counts and estimated cost come from the language server's conversation
+            // history (all pools; Antigravity does not split them).
             VStack(alignment: .leading, spacing: 4) {
                 window("Today", snap.today, compact: true)
                 window("Week", snap.week, compact: true)
             }
+
+            if !tokenRows.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(tokenRows.prefix(visibleRowCount)) { row in
+                        antigravityModelTokenRow(row)
+                    }
+                    if tokenRows.count > visibleRowCount {
+                        Text("+\(tokenRows.count - visibleRowCount) more")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Quota buckets store the remaining fraction in `totals.costUSD` (see `UsageProvider`).
+    private func antigravityQuotaLimit(_ model: ModelUsage) -> UsageLimit {
+        let remaining = max(0, min(1, model.totals.costUSD))
+        return UsageLimit(used: (1 - remaining) * 100, limit: 100, resetsAt: model.resetsAt)
+    }
+
+    private func antigravityModelTokenRow(_ row: ModelTokenUsage) -> some View {
+        HStack(spacing: 4) {
+            Text(row.model)
+                .font(.system(size: 9))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 4)
+            Text(tokens(row.week.totalTokens))
+                .font(.system(size: 9, design: .monospaced))
+            Text(costLabel(row.week))
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -255,13 +306,15 @@ struct NotchLLMUsageView: View {
                     Capsule().fill(.white.opacity(0.15))
                     Capsule().fill(gaugeTint(limit.fraction)).frame(width: max(4, geo.size.width * limit.fraction))
                 }
+                .motionAnimation(.value, value: limit.fraction)
             }
             .frame(height: 6)
             HStack {
-                Text("\(usedPct)% used").font(.caption2).monospacedDigit()
+                Text("\(usedPct)% used").font(.caption2).monospacedDigit().contentTransition(.numericText())
                 Spacer()
-                Text("\(leftPct)% left").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                Text("\(leftPct)% left").font(.caption2).foregroundStyle(.secondary).monospacedDigit().contentTransition(.numericText())
             }
+            .motionAnimation(.value, value: usedPct)
         }
     }
 

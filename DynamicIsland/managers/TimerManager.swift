@@ -39,6 +39,8 @@ class TimerManager: ObservableObject {
     @Published var lastUpdated: Date = .distantPast
     @Published var activePresetId: UUID?
     @Published private(set) var activeSource: TimerSource = .none
+    /// Set while a Pomodoro runs; each finished phase hands over to the next one.
+    @Published private(set) var pomodoroCycle: PomodoroCycle?
     
     // Timer progress (0.0 to 1.0, or >1.0 for overtime)
     var progress: Double {
@@ -186,6 +188,7 @@ class TimerManager: ObservableObject {
         lastUpdated = Date()
 
         activePresetId = preset?.id
+        pomodoroCycle = nil
         
         // Start countdown timer
         timerInstance = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
@@ -199,6 +202,7 @@ class TimerManager: ObservableObject {
                         self.elapsedTime = self.totalDuration - self.remainingTime
                         self.lastUpdated = Date()
                     } else if self.remainingTime == 0 {
+                        if self.advancePomodoroPhase() { return }
                         // Timer just finished - play sound and start overtime
                         self.isFinished = true
                         self.isOvertime = true
@@ -217,6 +221,22 @@ class TimerManager: ObservableObject {
     
     func startDemoTimer(duration: TimeInterval) {
         startTimer(duration: duration, name: "Demo Timer")
+    }
+
+    func startPomodoro(settings: PomodoroCycle.Settings = .init()) {
+        let cycle = PomodoroCycle(settings: settings)
+        startTimer(duration: cycle.currentDuration, name: cycle.title)
+        pomodoroCycle = cycle
+    }
+
+    /// Hands a finished Pomodoro phase over to the next one. Returns false when no Pomodoro is running.
+    private func advancePomodoroPhase() -> Bool {
+        guard var cycle = pomodoroCycle else { return false }
+        playTimerSound()
+        _ = cycle.advance()
+        startTimer(duration: cycle.currentDuration, name: cycle.title)
+        pomodoroCycle = cycle
+        return true
     }
     
     func stopTimer() {
@@ -304,6 +324,7 @@ class TimerManager: ObservableObject {
                         self.elapsedTime = self.totalDuration - self.remainingTime
                         self.lastUpdated = Date()
                     } else if self.remainingTime == 0 {
+                        if self.advancePomodoroPhase() { return }
                         // Timer just finished - play sound and start overtime
                         self.isFinished = true
                         self.isOvertime = true
@@ -417,6 +438,7 @@ class TimerManager: ObservableObject {
         isFinished = false
         isOvertime = false
         activePresetId = nil
+        pomodoroCycle = nil
         activeSource = .none
     }
 

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="1120" height="340" role="img" aria-label="NotchOS Interaction States Blueprint">
+  <defs>
+    <linearGradient id="nbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0C10"/>
+      <stop offset="100%" stop-color="#11151E"/>
+    </linearGradient>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; fill: #F8FAFC; font-weight: 600; }
+      .s { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; fill: #94A3B8; font-size: 12px; }
+      .m { font-family: 'SF Mono', ui-monospace, monospace; fill: #CBD5E1; font-size: 11px; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="340" rx="16" fill="url(#nbg)" stroke="#FFFFFF" stroke-opacity="0.08"/>
+  <text x="36" y="40" class="t" font-size="16">Notch State Machine &amp; Surface Blueprint</text>
+  <text x="36" y="60" class="s">Four lifecycle states governed by MotionTokens (Reduce Motion aware) and DisplaySleepObserver</text>
+
+  <!-- State 1: Collapsed -->
+  <rect x="36" y="88" width="244" height="216" rx="12" fill="#141822" stroke="#FFFFFF" stroke-opacity="0.1"/>
+  <text x="54" y="114" class="m" fill="#94A3B8">01 · COLLAPSED</text>
+  <rect x="78" y="136" width="160" height="30" rx="10" fill="#0A0C10" stroke="#FFFFFF" stroke-opacity="0.22"/>
+  <circle cx="158" cy="151" r="3.5" fill="#1E293B"/>
+  <text x="54" y="210" class="s">Idle bezel footprint.</text>
+  <text x="54" y="232" class="s">Display-sleep timers</text>
+  <text x="54" y="252" class="s">automatically suspended.</text>
+  <text x="54" y="284" class="m" fill="#64748B">0 Hz polling when idle</text>
+
+  <!-- State 2: Live Activity Pill -->
+  <rect x="304" y="88" width="244" height="216" rx="12" fill="#141822" stroke="#FFFFFF" stroke-opacity="0.1"/>
+  <text x="322" y="114" class="m" fill="#94A3B8">02 · LIVE ACTIVITY</text>
+  <rect x="330" y="134" width="192" height="34" rx="12" fill="#0A0C10" stroke="#FFFFFF" stroke-opacity="0.26"/>
+  <rect x="342" y="143" width="16" height="16" rx="4" fill="#334155"/>
+  <circle cx="426" cy="151" r="3.5" fill="#1E293B"/>
+  <rect x="492" y="145" width="3" height="12" rx="1.5" fill="#CBD5E1"/>
+  <rect x="498" y="142" width="3" height="15" rx="1.5" fill="#CBD5E1"/>
+  <rect x="504" y="146" width="3" height="11" rx="1.5" fill="#CBD5E1"/>
+  <text x="322" y="210" class="s">Compact media, timer,</text>
+  <text x="322" y="232" class="s">recording, or LocalSend</text>
+  <text x="322" y="252" class="s">status inline with notch.</text>
+  <text x="322" y="284" class="m" fill="#64748B">CADisplayLink / TimelineView</text>
+
+  <!-- State 3: Expanded Hub -->
+  <rect x="572" y="88" width="244" height="216" rx="12" fill="#141822" stroke="#FFFFFF" stroke-opacity="0.1"/>
+  <text x="590" y="114" class="m" fill="#94A3B8">03 · EXPANDED HUB</text>
+  <rect x="596" y="132" width="196" height="66" rx="14" fill="#0A0C10" stroke="#FFFFFF" stroke-opacity="0.28"/>
+  <rect x="608" y="148" width="80" height="38" rx="7" fill="#1E2432"/>
+  <rect x="698" y="148" width="82" height="38" rx="7" fill="#1E2432"/>
+  <text x="590" y="224" class="s">AtollGlass container</text>
+  <text x="590" y="244" class="s">for Music, Stats, LLM,</text>
+  <text x="590" y="264" class="s">Notes, and Shelf tabs.</text>
+  <text x="590" y="284" class="m" fill="#64748B">AtollGlass + MotionTokens</text>
+
+  <!-- State 4: Teleprompter / Drop -->
+  <rect x="840" y="88" width="244" height="216" rx="12" fill="#141822" stroke="#FFFFFF" stroke-opacity="0.1"/>
+  <text x="858" y="114" class="m" fill="#94A3B8">04 · PROMPTER / SHELF</text>
+  <rect x="864" y="132" width="196" height="66" rx="14" fill="#0A0C10" stroke="#FFFFFF" stroke-opacity="0.28"/>
+  <line x1="884" y1="152" x2="1040" y2="152" stroke="#CBD5E1" stroke-width="2" stroke-opacity="0.7"/>
+  <line x1="884" y1="166" x2="1010" y2="166" stroke="#94A3B8" stroke-width="2" stroke-opacity="0.5"/>
+  <line x1="884" y1="180" x2="1024" y2="180" stroke="#64748B" stroke-width="2" stroke-opacity="0.4"/>
+  <text x="858" y="224" class="s">Autoscroll 10–120 pt/s</text>
+  <text x="858" y="244" class="s">with hover-pause, or</text>
+  <text x="858" y="264" class="s">drag-and-drop staging.</text>
+  <text x="858" y="284" class="m" fill="#64748B">NSCache-bounded previews</text>
+</svg>

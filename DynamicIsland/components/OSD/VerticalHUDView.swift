@@ -76,7 +76,7 @@ struct VerticalHUDView: View {
                     .clipShape(Capsule())
                     .overlay {
                         Capsule()
-                            .stroke(.white.opacity(0.1), lineWidth: 1)
+                            .stroke(AtollSurface.hairline, lineWidth: 1)
                     }
 
                 // Fill Bar
@@ -264,24 +264,16 @@ struct VerticalHUDView: View {
         case .frosted:
             Capsule().fill(.ultraThinMaterial)
         case .liquid:
-            if #available(macOS 26.0, *) {
-                if verticalHUDLiquidGlassCustomizationMode == .customLiquid {
-                    LiquidGlassBackground(
-                        variant: verticalHUDLiquidGlassVariant,
-                        cornerRadius: max(currentWidth, hudWidth)
-                    ) {
-                        Color.white.opacity(0.04)
-                    }
-                } else {
-                    Capsule()
-                        .fill(.clear)
-                        .glassEffect(
-                            .clear.interactive(),
-                            in: .capsule
-                        )
+            if #available(macOS 26.0, *), verticalHUDLiquidGlassCustomizationMode == .customLiquid {
+                LiquidGlassBackground(
+                    variant: verticalHUDLiquidGlassVariant,
+                    cornerRadius: max(currentWidth, hudWidth)
+                ) {
+                    AtollSurface.subtleFill
                 }
             } else {
-                Capsule().fill(.ultraThinMaterial)
+                Color.clear
+                    .atollGlass(Capsule(), interactive: true)
             }
         case .solidDark:
             Capsule().fill(Color.black.opacity(0.85))

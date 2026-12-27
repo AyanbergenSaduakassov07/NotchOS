@@ -110,28 +110,29 @@ struct NotchTimerView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(Color.white.opacity(0.05))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .atollGlassCard(cornerRadius: AtollRadius.card)
             } else {
                 let computedHeight = CGFloat(timerPresets.count) * 60 + 4
                 let listHeight = min(max(0, maxTabContentHeight - 16), computedHeight)
                 ZStack {
-                    List {
-                        ForEach(timerPresets) { preset in
-                            TimerPresetCard(preset: preset, isActive: timerManager.activePresetId == preset.id) {
-                                timerManager.startTimer(duration: preset.duration, name: preset.name, preset: preset)
-                                if !enableMinimalisticUI {
-                                    coordinator.currentView = .timer
+                    AtollGlassContainer(spacing: 6) {
+                        List {
+                            ForEach(timerPresets) { preset in
+                                TimerPresetCard(preset: preset, isActive: timerManager.activePresetId == preset.id) {
+                                    timerManager.startTimer(duration: preset.duration, name: preset.name, preset: preset)
+                                    if !enableMinimalisticUI {
+                                        coordinator.currentView = .timer
+                                    }
                                 }
+                                .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                             }
-                            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
                         }
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .scrollIndicators(.never)
                     }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .scrollIndicators(.never)
 
                     LinearGradient(colors: [Color.black.opacity(0.65), .clear], startPoint: .top, endPoint: .bottom)
                         .frame(height: 16)
@@ -172,31 +173,33 @@ struct NotchTimerView: View {
     @ViewBuilder
     private var leadingControlSection: some View {
         if timerManager.allowsManualInteraction {
-            HStack(spacing: 10) {
-                if !timerManager.isOvertime {
-                    TimerControlButton(
-                        icon: pauseIconName,
-                        foreground: .white.opacity(0.95),
-                        background: timerAccentColor.opacity(0.32),
-                        accessibilityLabel: pauseAccessibilityLabel,
-                        action: togglePauseAction
-                    )
+            AtollGlassContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    if !timerManager.isOvertime {
+                        TimerControlButton(
+                            icon: pauseIconName,
+                            foreground: .white.opacity(0.95),
+                            background: timerAccentColor.opacity(0.32),
+                            accessibilityLabel: pauseAccessibilityLabel,
+                            action: togglePauseAction
+                        )
 
-                    TimerControlButton(
-                        icon: "xmark",
-                        foreground: .white.opacity(0.95),
-                        background: Color.white.opacity(0.16),
-                        accessibilityLabel: String(localized: "Cancel"),
-                        action: stopTimerAction
-                    )
-                } else {
-                    TimerControlButton(
-                        icon: "stop.fill",
-                        foreground: .white.opacity(0.95),
-                        background: Color.white.opacity(0.16),
-                        accessibilityLabel: String(localized: "Stop"),
-                        action: stopTimerAction
-                    )
+                        TimerControlButton(
+                            icon: "xmark",
+                            foreground: .white.opacity(0.95),
+                            background: AtollSurface.hoverFill,
+                            accessibilityLabel: String(localized: "Cancel"),
+                            action: stopTimerAction
+                        )
+                    } else {
+                        TimerControlButton(
+                            icon: "stop.fill",
+                            foreground: .white.opacity(0.95),
+                            background: AtollSurface.hoverFill,
+                            accessibilityLabel: String(localized: "Stop"),
+                            action: stopTimerAction
+                        )
+                    }
                 }
             }
         } else {
@@ -266,7 +269,7 @@ struct NotchTimerView: View {
     private var progressSection: some View {
         if showsProgress && progressStyle == .bar {
             Capsule()
-                .fill(Color.white.opacity(0.12))
+                .fill(AtollSurface.hairline)
                 .frame(height: 4)
                 .overlay(alignment: .leading) {
                     Capsule()
@@ -337,8 +340,7 @@ struct NotchTimerView: View {
             }
         }
         .padding(12)
-        .background(Color.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .atollGlassCard(cornerRadius: AtollRadius.panel)
     }
 
     private var inactiveTimerPlaceholder: some View {
@@ -476,17 +478,17 @@ struct NotchTimerView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(startButtonColor.opacity(isStartDisabled ? 0.5 : 1))
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                        .fill(startButtonColor.opacity(isStartDisabled ? 0.5 : 0.85))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                        .strokeBorder(AtollSurface.hairlineStrong, lineWidth: 0.5)
                 )
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.15), lineWidth: 1)
-        )
+        .contentShape(RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous))
         .opacity(isStartDisabled ? 0.7 : 1)
         .disabled(isStartDisabled)
     }
@@ -499,17 +501,17 @@ struct NotchTimerView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.16))
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                        .fill(AtollSurface.hoverFill)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                        .strokeBorder(AtollSurface.hairline, lineWidth: 0.5)
                 )
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
-        )
+        .contentShape(RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous))
     }
 
     private var customDurationInSeconds: TimeInterval {
@@ -564,8 +566,11 @@ private struct TimerControlButton: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(foreground)
                 .frame(width: 46, height: 46)
-                .background(background.opacity(isHovering ? 0.95 : 0.8))
-                .clipShape(Circle())
+                .atollGlass(
+                    Circle(),
+                    tint: background.opacity(isHovering ? 0.95 : 0.8),
+                    interactive: true
+                )
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
@@ -587,7 +592,7 @@ private struct TimerProgressRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.12), lineWidth: 8)
+                .stroke(AtollSurface.hairline, lineWidth: 8)
 
             Circle()
                 .trim(from: 0, to: clampedProgress)
@@ -638,7 +643,7 @@ private struct DurationInputRow: View {
     private var colon: some View {
         Text(":")
             .font(.system(size: 26, weight: .black, design: .monospaced))
-            .foregroundStyle(Color.white.opacity(0.65))
+            .foregroundStyle(AtollSurface.mutedText)
     }
 }
 
@@ -669,12 +674,19 @@ private struct DurationField: View {
                 .foregroundColor(.white)
                 .tint(.white)
                 .frame(width: width, height: 46)
-                .background(Color.white.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(AtollSurface.subtleFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                        .strokeBorder(AtollSurface.hairline, lineWidth: 0.5)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
 
             Text(label)
                 .font(.caption)
-                .foregroundStyle(Color.white.opacity(0.65))
+                .foregroundStyle(AtollSurface.mutedText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 
@@ -722,14 +734,15 @@ private struct TimerPresetCard: View {
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(isActive ? preset.color : Color.secondary)
                     .padding(6)
-                    .background(isActive ? preset.color.opacity(0.2) : Color.white.opacity(0.08))
+                    .background(isActive ? preset.color.opacity(0.2) : AtollSurface.subtleFill)
                     .clipShape(Circle())
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(isActive ? preset.color.opacity(0.12) : Color.white.opacity(0.04))
+            .atollGlassCard(
+                cornerRadius: AtollRadius.card,
+                tint: isActive ? preset.color.opacity(0.22) : nil,
+                interactive: true
             )
         }
         .buttonStyle(.plain)

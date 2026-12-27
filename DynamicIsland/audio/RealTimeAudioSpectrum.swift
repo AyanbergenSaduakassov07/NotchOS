@@ -21,6 +21,7 @@
 
 import AppKit
 import Cocoa
+import QuartzCore
 import SwiftUI
 import simd
 import Defaults
@@ -29,7 +30,7 @@ import Defaults
 class RealTimeAudioSpectrum: NSView {
     private var barLayers: [CAShapeLayer] = []
     private var isPlaying: Bool = true
-    private var animationTimer: Timer?
+    private var animationDisplayLink: CADisplayLink?
     
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -77,21 +78,30 @@ class RealTimeAudioSpectrum: NSView {
         if window == nil {
             stopAnimating()
         } else if isPlaying {
+            if animationDisplayLink != nil {
+                animationDisplayLink?.invalidate()
+                animationDisplayLink = nil
+            }
             startAnimating()
+        } else if animationDisplayLink != nil {
+            stopAnimating()
         }
     }
 
     private func startAnimating() {
-        guard animationTimer == nil else { return }
-        // Use a timer at ~30fps for smooth animation
-        animationTimer = Timer.scheduledTimer(withTimeInterval: 1.0/30.0, repeats: true) { [weak self] _ in
+        guard animationDisplayLink == nil, window != nil else { return }
+        let proxy = DisplayLinkProxy { [weak self] _ in
             self?.updateBarsFromAudio()
         }
+        let link = displayLink(target: proxy, selector: #selector(DisplayLinkProxy.step(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)
+        link.add(to: .main, forMode: .common)
+        animationDisplayLink = link
     }
-    
+
     private func stopAnimating() {
-        animationTimer?.invalidate()
-        animationTimer = nil
+        animationDisplayLink?.invalidate()
+        animationDisplayLink = nil
         resetBars()
     }
     
@@ -134,6 +144,20 @@ class RealTimeAudioSpectrum: NSView {
         } else {
             stopAnimating()
         }
+    }
+}
+
+/// Weak-target trampoline so `CADisplayLink` does not retain its owning `NSView`.
+@MainActor
+private final class DisplayLinkProxy: NSObject {
+    private let handler: (CADisplayLink) -> Void
+
+    init(handler: @escaping (CADisplayLink) -> Void) {
+        self.handler = handler
+    }
+
+    @objc func step(_ displayLink: CADisplayLink) {
+        handler(displayLink)
     }
 }
 

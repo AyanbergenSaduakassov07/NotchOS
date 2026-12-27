@@ -327,6 +327,7 @@ final class YouTubeMusicController: MediaControllerProtocol {
                 await self?.updatePlaybackInfo()
             }
         }
+        updateTimer?.tolerance = configuration.updateInterval * 0.1
     }
     
     private func stopPeriodicUpdates() {

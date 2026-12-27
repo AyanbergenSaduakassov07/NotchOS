@@ -223,6 +223,7 @@ private enum SettingsSearchIndex {
     static let entries: [SettingsSearchEntry] = [
         // General
         SettingsSearchEntry(tab: .general, title: "Enable Minimalistic UI", keywords: ["minimalistic", "ui mode", "general"], highlightID: SettingsTab.general.highlightID(for: "Enable Minimalistic UI")),
+        SettingsSearchEntry(tab: .general, title: "Lightweight Mode", keywords: ["lightweight", "performance", "battery", "ui mode", "general", "preset"], highlightID: SettingsTab.general.highlightID(for: "Lightweight Mode")),
         SettingsSearchEntry(tab: .general, title: "Menubar icon", keywords: ["menu bar", "status bar", "icon"], highlightID: SettingsTab.general.highlightID(for: "Menubar icon")),
         SettingsSearchEntry(tab: .general, title: "Launch at login", keywords: ["autostart", "startup"], highlightID: SettingsTab.general.highlightID(for: "Launch at login")),
         SettingsSearchEntry(tab: .general, title: "Show on all displays", keywords: ["multi-display", "external monitor"], highlightID: SettingsTab.general.highlightID(for: "Show on all displays")),
@@ -1135,6 +1136,7 @@ struct GeneralSettings: View {
     @Default(.enableGestures) var enableGestures
     @Default(.openNotchOnHover) var openNotchOnHover
     @Default(.enableMinimalisticUI) var enableMinimalisticUI
+    @Default(.lightweightModeEnabled) var lightweightModeEnabled
     @Default(.showBatteryIndicator) var showBatteryIndicator
     @Default(.showMinimalisticBatteryIndicator) var showMinimalisticBatteryIndicator
     @Default(.enableHorizontalMusicGestures) var enableHorizontalMusicGestures
@@ -1183,6 +1185,19 @@ struct GeneralSettings: View {
                 .disabled(!showBatteryIndicator
                     || (enableMinimalisticUI && !showMinimalisticBatteryIndicator))
                 .settingsHighlight(id: highlightID("Show battery percentage inside icon"))
+
+                Toggle(isOn: Binding(
+                    get: { lightweightModeEnabled },
+                    set: { LightweightPreset.setEnabled($0) }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Lightweight Mode")
+                        Text("Pauses lock-screen widgets, visualizer, AirPods listening-mode monitor, and LLM polling.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .settingsHighlight(id: highlightID("Lightweight Mode"))
             } header: {
                 Text("UI Mode")
             } footer: {

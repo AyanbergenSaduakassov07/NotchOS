@@ -19,9 +19,10 @@
 import AppKit
 import Foundation
 import Darwin
+import UserNotifications
 
 @MainActor
-final class MemoryUsageMonitor {
+final class MemoryUsageMonitor: NSObject, UNUserNotificationCenterDelegate {
     static let shared = MemoryUsageMonitor()
 
 #if DEBUG
@@ -106,24 +107,41 @@ final class MemoryUsageMonitor {
             return
         }
         lastRestartAttempt = now
-        Logger.log("[MemoryMonitor] Usage \(formatMegabytes(currentUsage)) MB >= \(formatMegabytes(thresholdBytes)) MB. Prompting for restart.", category: .warning)
-        presentRestartAlert(currentUsage: currentUsage)
+        // Plan A-3: purge already ran; offer a restart without interrupting work. Never automatic.
+        Logger.log("[MemoryMonitor] Usage \(formatMegabytes(currentUsage)) MB >= \(formatMegabytes(thresholdBytes)) MB after purge. Offering restart.", category: .warning)
+        postRestartNotice(currentUsage: currentUsage)
     }
 
-    private func presentRestartAlert(currentUsage: UInt64) {
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = String(localized: "DynamicIsland memory usage is high")
-        alert.informativeText = String(localized: "The app is currently using \(formatMegabytes(currentUsage)) MB, which exceeds the safe limit of \(formatMegabytes(thresholdBytes)) MB. Restart now to free memory?")
-        alert.addButton(withTitle: String(localized: "Restart Now"))
-        alert.addButton(withTitle: String(localized: "Later"))
+    nonisolated private static let restartCategory = "atoll.memory.restart"
+    nonisolated private static let restartAction = "atoll.memory.restart.now"
 
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn {
-            relaunchApplication()
-        } else {
-            Logger.log("[MemoryMonitor] Restart postponed by user", category: .warning)
+    private func postRestartNotice(currentUsage: UInt64) {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        let action = UNNotificationAction(identifier: Self.restartAction, title: String(localized: "Restart Now"))
+        center.setNotificationCategories([UNNotificationCategory(identifier: Self.restartCategory, actions: [action], intentIdentifiers: [])])
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Atoll memory usage is high")
+        content.body = String(localized: "Using \(formatMegabytes(currentUsage)) MB (limit \(formatMegabytes(thresholdBytes)) MB). Click to restart.")
+        content.categoryIdentifier = Self.restartCategory
+        let request = UNNotificationRequest(identifier: Self.restartCategory, content: content, trigger: nil)
+        center.requestAuthorization(options: [.alert]) { granted, error in
+            guard granted else {
+                Logger.log("[MemoryMonitor] Notification not allowed (\(error?.localizedDescription ?? "denied")); restart not offered", category: .warning)
+                return
+            }
+            center.add(request) { error in
+                if let error { Logger.log("[MemoryMonitor] Notice failed: \(error.localizedDescription)", category: .error) }
+            }
         }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        let isRestart = response.notification.request.content.categoryIdentifier == Self.restartCategory
+            && [Self.restartAction, UNNotificationDefaultActionIdentifier].contains(response.actionIdentifier)
+        completionHandler()
+        guard isRestart else { return }
+        Task { @MainActor in MemoryUsageMonitor.shared.relaunchApplication() }
     }
 
     private func relaunchApplication() {

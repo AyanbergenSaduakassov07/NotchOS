@@ -1502,6 +1502,10 @@ extension Defaults.Keys {
     
     // MARK: Minimalistic UI Mode
     static let enableMinimalisticUI = Key<Bool>("enableMinimalisticUI", default: false)
+
+    // MARK: Lightweight Mode
+    static let lightweightModeEnabled = Key<Bool>("lightweightModeEnabled", default: false)
+    static let lightweightModeSnapshotData = Key<Data?>("lightweightModeSnapshotData", default: nil)
     
     // MARK: Lyrics Feature
     static let enableLyrics = Key<Bool>("enableLyrics", default: false)

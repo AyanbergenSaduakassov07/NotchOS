@@ -328,7 +328,7 @@ struct TimerLiveActivity: View {
         return ZStack {
             if ringWrapsIcon {
                 Circle()
-                    .stroke(Color.white.opacity(0.15), lineWidth: ringStrokeWidth)
+                    .stroke(AtollSurface.hairline, lineWidth: ringStrokeWidth)
                     .frame(width: ringDiameter, height: ringDiameter)
 
                 Circle()
@@ -384,7 +384,7 @@ struct TimerLiveActivity: View {
 
                     if showsBarHere {
                         Capsule()
-                            .fill(Color.white.opacity(0.12))
+                            .fill(AtollSurface.hairline)
                             .frame(width: barWidth, height: 3)
                             .overlay(alignment: .leading) {
                                 Capsule()
@@ -404,7 +404,7 @@ struct TimerLiveActivity: View {
         let diameter = max(min(notchContentHeight - 4, 26), 20)
         return ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.15), lineWidth: ringStrokeWidth)
+                .stroke(AtollSurface.hairline, lineWidth: ringStrokeWidth)
             Circle()
                 .trim(from: 0, to: clampedProgress)
                 .stroke(glyphColor, style: StrokeStyle(lineWidth: ringStrokeWidth, lineCap: .round))
@@ -429,7 +429,7 @@ struct TimerLiveActivity: View {
 
             if showsBarProgress {
                 Capsule()
-                    .fill(Color.white.opacity(0.12))
+                    .fill(AtollSurface.hairline)
                     .frame(width: barWidth, height: 3)
                     .overlay(alignment: .leading) {
                         Capsule()
@@ -449,24 +449,26 @@ struct TimerLiveActivity: View {
 
     @ViewBuilder
     private var inlineControlsSection: some View {
-        HStack(spacing: inlineControlSpacing) {
-            if !timerManager.isOvertime {
+        AtollGlassContainer(spacing: inlineControlSpacing) {
+            HStack(spacing: inlineControlSpacing) {
+                if !timerManager.isOvertime {
+                    inlineControlButton(
+                        icon: timerManager.isPaused ? "play.fill" : "pause.fill",
+                        foreground: .white,
+                        tint: nil,
+                        help: timerManager.isPaused ? String(localized: "Resume") : String(localized: "Pause"),
+                        action: togglePause
+                    )
+                }
+
                 inlineControlButton(
-                    icon: timerManager.isPaused ? "play.fill" : "pause.fill",
+                    icon: timerManager.isOvertime ? "stop.fill" : "xmark",
                     foreground: .white,
-                    background: Color.white.opacity(0.14),
-                    help: timerManager.isPaused ? String(localized: "Resume") : String(localized: "Pause"),
-                    action: togglePause
+                    tint: timerManager.isOvertime ? Color.red.opacity(0.24) : nil,
+                    help: timerManager.isOvertime ? String(localized: "Stop") : String(localized: "Cancel"),
+                    action: stopTimer
                 )
             }
-
-            inlineControlButton(
-                icon: timerManager.isOvertime ? "stop.fill" : "xmark",
-                foreground: .white,
-                background: timerManager.isOvertime ? Color.red.opacity(0.24) : Color.white.opacity(0.14),
-                help: timerManager.isOvertime ? String(localized: "Stop") : String(localized: "Cancel"),
-                action: stopTimer
-            )
         }
         .frame(height: notchContentHeight, alignment: .center)
     }
@@ -474,7 +476,7 @@ struct TimerLiveActivity: View {
     private func inlineControlButton(
         icon: String,
         foreground: Color,
-        background: Color,
+        tint: Color?,
         help: String,
         action: @escaping () -> Void
     ) -> some View {
@@ -483,8 +485,7 @@ struct TimerLiveActivity: View {
                 .font(.system(size: inlineIconSize, weight: .semibold))
                 .foregroundStyle(foreground)
                 .frame(width: inlineButtonSize, height: inlineButtonSize)
-                .background(background)
-                .clipShape(Circle())
+                .atollGlass(Circle(), tint: tint, interactive: true)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

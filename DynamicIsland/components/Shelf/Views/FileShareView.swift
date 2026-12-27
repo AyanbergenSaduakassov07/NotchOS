@@ -76,84 +76,98 @@ struct FileShareView: View {
     }
 
     private var dropArea: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(
-                    LinearGradient(colors: [Color.black.opacity(0.35), Color.black.opacity(0.20)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(
-                            vm.dropZoneTargeting
-                                ? Color.accentColor.opacity(0.9)
-                                : Color.white.opacity(0.1),
-                            style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
-                        )
-                )
-                .shadow(color: Color.black.opacity(0.6), radius: 6, x: 0, y: 2)
+        AtollGlassContainer(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                    .fill(Color.clear)
+                    .atollGlassCard(
+                        cornerRadius: AtollRadius.card,
+                        tint: vm.dropZoneTargeting ? .accentColor : nil,
+                        interactive: true
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                            .stroke(
+                                vm.dropZoneTargeting
+                                    ? Color.accentColor.opacity(0.9)
+                                    : AtollSurface.hairline,
+                                style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [10])
+                            )
+                    )
 
-            // Content
-            VStack(spacing: 5) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(
-                            vm.dropZoneTargeting ? 0.11 : 0.09
-                        ))
-                        .frame(width: 55, height: 55)
-                    Image(systemName: "square.and.arrow.up")
-                    Group {
-                        if let imgData = selectedProvider.imageData, let nsImg = NSImage(data: imgData) {
-                            Image(nsImage: nsImg)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 34, height: 34)
-                                .clipped()
-                        } else {
-                            Image(systemName: "square.and.arrow.up")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 34, height: 34)
+                // Content
+                VStack(spacing: 5) {
+                    ZStack {
+                        Circle()
+                            .fill(vm.dropZoneTargeting ? AtollSurface.hoverFill : AtollSurface.subtleFill)
+                            .frame(width: 55, height: 55)
+                            .atollGlass(
+                                Circle(),
+                                tint: vm.dropZoneTargeting ? .accentColor : nil,
+                                interactive: true
+                            )
+                        Image(systemName: "square.and.arrow.up")
+                        Group {
+                            if let imgData = selectedProvider.imageData, let nsImg = NSImage(data: imgData) {
+                                Image(nsImage: nsImg)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 34, height: 34)
+                                    .clipped()
+                            } else {
+                                Image(systemName: "square.and.arrow.up")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 34, height: 34)
+                            }
                         }
+                            .foregroundStyle(
+                                vm.dropZoneTargeting ? Color.accentColor : Color.gray
+                            )
+                            .scaleEffect(
+                                vm.dropZoneTargeting ? 1.06 : 1.0
+                            )
+                            .animation(.spring(response: 0.36, dampingFraction: 0.7), value: vm.dropZoneTargeting)
                     }
-                        .foregroundStyle(
-                            vm.dropZoneTargeting ? Color.accentColor : Color.gray
-                        )
-                        .scaleEffect(
-                            vm.dropZoneTargeting ? 1.06 : 1.0
-                        )
-                        .animation(.spring(response: 0.36, dampingFraction: 0.7), value: vm.dropZoneTargeting)
+
+                    Text(selectedProvider.id)
+                        .font(.system(.headline, design: .rounded))
+                        .foregroundColor(AtollSurface.mutedText)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity)
+
                 }
+                .padding(18)
+                .frame(maxWidth: .infinity)
 
-                Text(selectedProvider.id)
-                    .font(.system(.headline, design: .rounded))
-                    .foregroundColor(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity)
-
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity)
-
-            // Switch button pinned to top-right corner
-            VStack {
-                HStack {
-                    Spacer()
-                    Button {
-                        vm.setAutoCloseSuppression(true, token: autoCloseToken)
-                        quickShare.ensureDiscovered()
-                        showQuickSharePopover.toggle()
-                    } label: {
-                        Image(systemName: "switch.2")
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 14, height: 14)
-                            .padding(8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(isSwitchHover ? Color(.windowBackgroundColor).opacity(0.12) : Color.clear))
-                            .foregroundColor(isSwitchHover ? .accentColor : .gray)
-                    }
-                    .buttonStyle(PlainButtonStyle())
+                // Switch button pinned to top-right corner
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button {
+                            vm.setAutoCloseSuppression(true, token: autoCloseToken)
+                            quickShare.ensureDiscovered()
+                            showQuickSharePopover.toggle()
+                        } label: {
+                            Image(systemName: "switch.2")
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 14, height: 14)
+                                .padding(8)
+                                .atollGlass(
+                                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous),
+                                    interactive: true
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                                        .fill(isSwitchHover ? AtollSurface.hoverFill : Color.clear)
+                                        .allowsHitTesting(false)
+                                )
+                                .foregroundColor(isSwitchHover ? .accentColor : .gray)
+                        }
+                        .buttonStyle(PlainButtonStyle())
                     .onHover { hovering in
                         isSwitchHover = hovering
                         vm.setAutoCloseSuppression(hovering, token: autoCloseToken)
@@ -233,50 +247,51 @@ struct FileShareView: View {
                 Spacer()
             }
             
-            // Loading overlay
-            if isProcessing || quickShare.isPickerOpen {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.black.opacity(0.3))
-                    .overlay(
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .scaleEffect(0.8)
-                    )
-            }
-
-            if selectedProvider.id == "LocalSend" && localSend.isSending {
-                VStack {
-                    HStack {
-                        Spacer()
-                        ZStack {
-                            Circle()
-                                .stroke(Color.white.opacity(0.16), lineWidth: 3)
-
-                            Circle()
-                                .trim(from: 0, to: min(max(localSend.sendProgress, 0), 1))
-                                .stroke(
-                                    Color.white,
-                                    style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                                )
-                                .rotationEffect(.degrees(-90))
-                                .animation(.easeInOut(duration: 0.2), value: localSend.sendProgress)
-
-                            if localSend.sendProgress > 0.99 {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundColor(.white)
-                            }
-                        }
-                        .frame(width: 24, height: 24)
-                        .padding(.top, 10)
-                        .padding(.trailing, 10)
-                    }
-                    Spacer()
+                // Loading overlay
+                if isProcessing || quickShare.isPickerOpen {
+                    RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                        .fill(.black.opacity(0.3))
+                        .overlay(
+                            ProgressView()
+                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                                .scaleEffect(0.8)
+                        )
                 }
-                .transition(.opacity)
+
+                if selectedProvider.id == "LocalSend" && localSend.isSending {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            ZStack {
+                                Circle()
+                                    .stroke(AtollSurface.hairlineStrong, lineWidth: 3)
+
+                                Circle()
+                                    .trim(from: 0, to: min(max(localSend.sendProgress, 0), 1))
+                                    .stroke(
+                                        Color.white,
+                                        style: StrokeStyle(lineWidth: 3, lineCap: .round)
+                                    )
+                                    .rotationEffect(.degrees(-90))
+                                    .animation(.easeInOut(duration: 0.2), value: localSend.sendProgress)
+
+                                if localSend.sendProgress > 0.99 {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundColor(.white)
+                                }
+                            }
+                            .frame(width: 24, height: 24)
+                            .padding(.top, 10)
+                            .padding(.trailing, 10)
+                        }
+                        Spacer()
+                    }
+                    .transition(.opacity)
+                }
             }
         }
-        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .contentShape(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
         .onChange(of: showLocalSendPicker) { _, show in
             if show {
                 LocalSendDevicePickerWindowManager.shared.show(

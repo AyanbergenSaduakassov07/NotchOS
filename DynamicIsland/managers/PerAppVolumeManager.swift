@@ -194,6 +194,7 @@ final class PerAppVolumeManager: ObservableObject {
         pollTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshApps() }
         }
+        pollTimer?.tolerance = interval * 0.1
     }
 
     // MARK: - App list

@@ -104,10 +104,14 @@ struct NotchColorPickerView: View {
                 .foregroundColor(.white)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Color.blue)
-                .cornerRadius(8)
+                .atollGlass(
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous),
+                    tint: Color.blue.opacity(0.8),
+                    interactive: true
+                )
             }
             .buttonStyle(PlainButtonStyle())
+            .contentShape(RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous))
             .onHover { isHovering in
                 if isHovering {
                     NSCursor.pointingHand.push()
@@ -255,7 +259,7 @@ struct ColorInfoPopup: View {
             }
             
             Divider()
-                .background(Color.gray.opacity(0.3))
+                .background(AtollSurface.hairline)
             
             // Color formats
             if showColorFormats {
@@ -273,14 +277,7 @@ struct ColorInfoPopup: View {
         }
         .padding(12)
         .frame(width: 220)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.black.opacity(0.9))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.gray.opacity(0.3), lineWidth: 1)
-        )
+        .atollGlassCard(cornerRadius: AtollRadius.card)
         .shadow(color: .black.opacity(0.4), radius: 15, x: 0, y: 8)
     }
     
@@ -336,8 +333,8 @@ struct ColorFormatRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isHovered ? Color.white.opacity(0.1) : Color.clear)
+            RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                .fill(isHovered ? AtollSurface.hoverFill : Color.clear)
         )
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) {

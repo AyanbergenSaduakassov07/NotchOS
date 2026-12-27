@@ -539,7 +539,7 @@ private struct MinimalisticReminderEventRow: View {
                 if let timeText {
                     Text(timeText)
                         .font(.system(size: 12, weight: .regular))
-                        .foregroundStyle(Color.white.opacity(0.6))
+                        .foregroundStyle(AtollSurface.mutedText)
                         .lineLimit(1)
                 }
             }
@@ -714,10 +714,7 @@ private struct MinimalisticReminderDetailsView: View {
         }
         .padding(16)
         .frame(minWidth: 220)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.black.opacity(0.92))
-        )
+        .atollGlassCard(cornerRadius: AtollRadius.panel)
         .onHover { hovering in
             onHoverChanged(hovering)
         }
@@ -817,9 +814,11 @@ private struct MinimalisticReminderDetailsView: View {
     // MARK: - Playback Controls (Larger)
     
     private var playbackControls: some View {
-        HStack(spacing: 10) {
-            ForEach(Array(displayedSlots.enumerated()), id: \.offset) { _, slot in
-                slotView(for: slot)
+        AtollGlassContainer(spacing: 10) {
+            HStack(spacing: 10) {
+                ForEach(Array(displayedSlots.enumerated()), id: \.offset) { _, slot in
+                    slotView(for: slot)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .center)
@@ -1239,7 +1238,7 @@ struct MinimalisticAlbumArtView: View {
     }
 
     private var albumArtCornerRadius: CGFloat {
-        musicManager.albumArt.size.width / musicManager.albumArt.size.height > 1.0 ? 4 : 12
+        musicManager.albumArt.size.width / musicManager.albumArt.size.height > 1.0 ? 4 : AtollRadius.card
     }
 
     var body: some View {
@@ -1358,7 +1357,11 @@ private struct MinimalisticSquircircleButton: View {
                 .frame(width: frameSize.width, height: frameSize.height)
                 .background(
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(isHovering ? Color.white.opacity(0.18) : .clear)
+                        .fill(isHovering ? AtollSurface.hoverFill : .clear)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(isHovering ? AtollSurface.hairline : .clear, lineWidth: 0.5)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         }

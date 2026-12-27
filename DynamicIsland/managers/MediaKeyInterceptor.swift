@@ -255,6 +255,7 @@ final class MediaKeyInterceptor {
             }
             self.performTapRetry()
         }
+        timer.tolerance = interval * 0.1
         retryTimer = timer
         RunLoop.main.add(timer, forMode: .common)
     }

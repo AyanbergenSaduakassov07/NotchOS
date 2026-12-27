@@ -6,72 +6,68 @@ struct RealTimeWaveformScrubberView: View {
     let secondaryColor: Color?
     let progress: Double
     let minHeight: CGFloat
-    
-    @State private var timer: Timer? = nil
-    @State private var magnitudes: [Float] = Array(repeating: 0.1, count: 6)
+
+    @State private var smoother = MagnitudeSmoother()
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                // Background (Unplayed portion)
-                WaveformShape(magnitudes: magnitudes, minHeight: minHeight)
-                    .fill(Color.gray.opacity(0.3))
-                
-                // Foreground (Played portion)
-                WaveformShape(magnitudes: magnitudes, minHeight: minHeight)
-                    .fill(Defaults[.sliderColor] == .albumArt && Defaults[.colorExtractionMode] == .vibrant ? AnyShapeStyle(color.spectrogramGradient(secondary: secondaryColor)) : AnyShapeStyle(color))
-                    .opacity(0.8)
-                    .mask(
-                        HStack {
-                            RoundedRectangle(cornerRadius: minHeight / 2)
-                                .frame(width: max(0, geometry.size.width * CGFloat(progress)))
-                            Spacer(minLength: 0)
-                        }
-                    )
-            }
-            .clipShape(RoundedRectangle(cornerRadius: minHeight / 2))
-        }
-        .onAppear {
-            startTimer()
-        }
-        .onDisappear {
-            stopTimer()
-        }
-    }
-    
-    private func startTimer() {
-        timer?.invalidate()
-        let newTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { _ in
-            let tapMagnitudes = AudioTap.shared.getSmoothedMagnitudes()
-            let barCount = Defaults[.visualizerBarCount]
-            var newMags: [Float] = []
-            if tapMagnitudes.count >= barCount {
-                newMags = Array(tapMagnitudes.prefix(barCount))
-            } else {
-                newMags = tapMagnitudes
-            }
-            
-            var smoothedMags = [Float](repeating: 0.1, count: newMags.count)
-            for i in 0..<newMags.count {
-                if i < magnitudes.count {
-                    smoothedMags[i] = magnitudes[i] * 0.85 + newMags[i] * 0.15
-                } else {
-                    smoothedMags[i] = newMags[i]
+        TimelineView(.animation) { context in
+            let magnitudes = smoother.magnitudes
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    // Background (Unplayed portion)
+                    WaveformShape(magnitudes: magnitudes, minHeight: minHeight)
+                        .fill(Color.gray.opacity(0.3))
+
+                    // Foreground (Played portion)
+                    WaveformShape(magnitudes: magnitudes, minHeight: minHeight)
+                        .fill(Defaults[.sliderColor] == .albumArt && Defaults[.colorExtractionMode] == .vibrant ? AnyShapeStyle(color.spectrogramGradient(secondary: secondaryColor)) : AnyShapeStyle(color))
+                        .opacity(0.8)
+                        .mask(
+                            HStack {
+                                RoundedRectangle(cornerRadius: minHeight / 2)
+                                    .frame(width: max(0, geometry.size.width * CGFloat(progress)))
+                                Spacer(minLength: 0)
+                            }
+                        )
                 }
+                .clipShape(RoundedRectangle(cornerRadius: minHeight / 2))
             }
-            
-            // Smoothly animate the path update
-            withAnimation(.linear(duration: 1.0 / 60.0)) {
-                magnitudes = smoothedMags
+            .onChange(of: context.date, initial: true) { _, newDate in
+                smoother.update(for: newDate)
             }
         }
-        RunLoop.main.add(newTimer, forMode: .common)
-        timer = newTimer
     }
-    
-    private func stopTimer() {
-        timer?.invalidate()
-        timer = nil
+}
+
+private struct MagnitudeSmoother {
+    private var lastDate: Date?
+    private(set) var magnitudes: [Float] = Array(repeating: 0.1, count: 6)
+
+    mutating func update(for date: Date) {
+        guard lastDate != date else { return }
+        let rawDt = lastDate.map { date.timeIntervalSince($0) } ?? (1.0 / 60.0)
+        let dt = min(max(rawDt, 0.001), 0.1)
+        lastDate = date
+
+        let alpha = Float(1.0 - pow(0.85, dt * 60.0))
+        let retain = 1.0 - alpha
+
+        let tapMagnitudes = AudioTap.shared.getSmoothedMagnitudes()
+        let barCount = Defaults[.visualizerBarCount]
+        let newMags: [Float] = tapMagnitudes.count >= barCount
+            ? Array(tapMagnitudes.prefix(barCount))
+            : tapMagnitudes
+
+        var smoothedMags = [Float](repeating: 0.1, count: newMags.count)
+        for i in 0..<newMags.count {
+            if i < magnitudes.count {
+                smoothedMags[i] = magnitudes[i] * retain + newMags[i] * alpha
+            } else {
+                smoothedMags[i] = newMags[i]
+            }
+        }
+
+        magnitudes = smoothedMags
     }
 }
 

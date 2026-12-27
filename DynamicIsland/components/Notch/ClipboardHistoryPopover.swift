@@ -24,49 +24,46 @@ struct ClipboardHistoryPopover: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header
-            HStack {
-                Image(systemName: "doc.on.clipboard")
-                    .foregroundColor(.white)
-                    .font(.system(size: 16, weight: .medium))
-                Text("Clipboard History")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.white)
-                
-                Spacer()
-                
-                Button(action: {
-                    clipboardManager.clearHistory()
-                }) {
-                    Image(systemName: "trash")
-                        .foregroundColor(.red)
-                        .font(.system(size: 12))
+        AtollGlassContainer(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Header
+                HStack {
+                    Image(systemName: "doc.on.clipboard")
+                        .foregroundColor(.primary)
+                        .font(.system(size: 16, weight: .medium))
+                    Text("Clipboard History")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(.primary)
+                    
+                    Spacer()
+                    
+                    Button(action: {
+                        clipboardManager.clearHistory()
+                    }) {
+                        Image(systemName: "trash")
+                            .foregroundColor(.red)
+                            .font(.system(size: 12))
+                    }
+                    .atollGlassButton()
+                    .disabled(clipboardManager.clipboardHistory.isEmpty)
                 }
-                .buttonStyle(PlainButtonStyle())
-                .disabled(clipboardManager.clipboardHistory.isEmpty)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            
-            Divider()
-                .background(Color.gray.opacity(0.3))
-            
-            // Content
-            if clipboardManager.clipboardHistory.isEmpty {
-                EmptyClipboardView()
-            } else {
-                ClipboardItemsList()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                
+                Divider()
+                    .background(AtollSurface.hairline)
+                
+                // Content
+                if clipboardManager.clipboardHistory.isEmpty {
+                    EmptyClipboardView()
+                } else {
+                    ClipboardItemsList()
+                }
             }
         }
         .frame(width: 280)
         .frame(maxHeight: 200)
-        .background(Color.black.opacity(0.95))
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-        )
+        .atollGlassCard(cornerRadius: AtollRadius.card)
         .shadow(color: .black.opacity(0.3), radius: 10, x: 0, y: 5)
         .onHover { hovering in
             // Close popover and notch when mouse exits
@@ -87,13 +84,13 @@ struct ClipboardHistoryPopover: View {
         VStack(spacing: 8) {
             Image(systemName: "clipboard")
                 .font(.system(size: 24))
-                .foregroundColor(.gray)
+                .foregroundColor(AtollSurface.mutedText)
             Text("No clipboard history")
                 .font(.system(size: 12))
-                .foregroundColor(.gray)
+                .foregroundColor(AtollSurface.mutedText)
             Text("Copy something to get started")
                 .font(.system(size: 10))
-                .foregroundColor(.gray.opacity(0.7))
+                .foregroundColor(AtollSurface.secondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.vertical, 20)
@@ -102,13 +99,14 @@ struct ClipboardHistoryPopover: View {
     @ViewBuilder
     private func ClipboardItemsList() -> some View {
         ScrollView {
-            LazyVStack(spacing: 1) {
+            LazyVStack(spacing: 2) {
                 ForEach(clipboardManager.clipboardHistory) { item in
                     ClipboardItemRow(item: item) {
                         isPresented = false
                     }
                 }
             }
+            .padding(.vertical, 4)
         }
         .frame(maxHeight: 150)
     }
@@ -132,20 +130,20 @@ struct ClipboardItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.preview)
                     .font(.system(size: 11))
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 
                 HStack {
                     Text(item.type.displayName)
                         .font(.system(size: 9))
-                        .foregroundColor(.gray)
+                        .foregroundColor(AtollSurface.secondaryText)
                     
                     Spacer()
                     
                     Text(timeAgoString(from: item.timestamp))
                         .font(.system(size: 9))
-                        .foregroundColor(.gray)
+                        .foregroundColor(AtollSurface.secondaryText)
                 }
             }
             
@@ -177,7 +175,11 @@ struct ClipboardItemRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(isHovering ? Color.white.opacity(0.1) : Color.clear)
+        .background(
+            RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                .fill(isHovering ? AtollSurface.hoverFill : Color.clear)
+        )
+        .padding(.horizontal, 4)
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) {
                 isHovering = hovering

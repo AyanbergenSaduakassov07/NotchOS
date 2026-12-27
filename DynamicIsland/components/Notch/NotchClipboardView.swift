@@ -56,29 +56,31 @@ struct NotchClipboardView: View {
                 emptyState
             } else {
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 8) {
-                        ForEach(clipboardManager.clipboardHistory) { item in
-                            ClipboardGridCard(
-                                item: item,
-                                isHovered: hoveredItemId == item.id,
-                                justCopied: justCopiedId == item.id,
-                                onDelete: { clipboardManager.deleteItem(item) }
-                            )
-                            .contentShape(Rectangle())
-                            .clipboardDraggable(item)
-                            .onHover { hovering in
-                                // Only clear on exit if the id still refers to this card:
-                                // entering the next card can fire `true` before this card's
-                                // `false`, and an unconditional nil would wipe that entry.
-                                if hovering { hoveredItemId = item.id }
-                                else if hoveredItemId == item.id { hoveredItemId = nil }
+                    AtollGlassContainer(spacing: 8) {
+                        LazyVGrid(columns: columns, spacing: 8) {
+                            ForEach(clipboardManager.clipboardHistory) { item in
+                                ClipboardGridCard(
+                                    item: item,
+                                    isHovered: hoveredItemId == item.id,
+                                    justCopied: justCopiedId == item.id,
+                                    onDelete: { clipboardManager.deleteItem(item) }
+                                )
+                                .contentShape(Rectangle())
+                                .clipboardDraggable(item)
+                                .onHover { hovering in
+                                    // Only clear on exit if the id still refers to this card:
+                                    // entering the next card can fire `true` before this card's
+                                    // `false`, and an unconditional nil would wipe that entry.
+                                    if hovering { hoveredItemId = item.id }
+                                    else if hoveredItemId == item.id { hoveredItemId = nil }
+                                }
+                                .onTapGesture { copy(item) }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityLabel("\(item.type.displayName): \(item.preview)")
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityAction { copy(item) }
+                                .accessibilityAction(named: Text("Delete")) { clipboardManager.deleteItem(item) }
                             }
-                            .onTapGesture { copy(item) }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityLabel("\(item.type.displayName): \(item.preview)")
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityAction { copy(item) }
-                            .accessibilityAction(named: Text("Delete")) { clipboardManager.deleteItem(item) }
                         }
                     }
                     .padding(.horizontal, 20)
@@ -123,8 +125,7 @@ struct NotchClipboardView: View {
                         .foregroundStyle(.red)
                         .frame(width: 16, height: 16)
                         .padding(5)
-                        .background(Color.white.opacity(0.1))
-                        .clipShape(Circle())
+                        .atollGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(PlainButtonStyle())
             }
@@ -203,15 +204,16 @@ struct ClipboardGridCard: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white.opacity(isHovered ? 0.12 : 0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.blue.opacity(0.2), lineWidth: 1)
-                )
+        .atollGlassCard(
+            cornerRadius: AtollRadius.card,
+            tint: isHovered ? Color.blue.opacity(0.14) : nil,
+            interactive: true
         )
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                .strokeBorder(isHovered ? Color.blue.opacity(0.35) : AtollSurface.hairline, lineWidth: 0.5)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
         .overlay(alignment: .topTrailing) {
             if isHovered {
                 Button(action: onDelete) {
@@ -241,7 +243,7 @@ struct ClipboardGridCard: View {
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 28, height: 28)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.1), lineWidth: 0.5))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(AtollSurface.hairline, lineWidth: 0.5))
                 .overlay {
                     // Copy confirmation for image cards (the icon cards swap to a checkmark;
                     // image cards keep their thumbnail, so badge the checkmark on top).
@@ -257,7 +259,7 @@ struct ClipboardGridCard: View {
                 .font(.system(size: 16))
                 .foregroundColor(justCopied ? .green : .blue)
                 .frame(width: 28, height: 28)
-                .background(Color.white.opacity(0.06))
+                .background(AtollSurface.subtleFill)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
         }
     }

@@ -241,6 +241,7 @@ class DownloadManager {
         let timer = Timer(timeInterval: Self.speedSampleInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sampleSpeed() }
         }
+        timer.tolerance = Self.speedSampleInterval * 0.1
         RunLoop.main.add(timer, forMode: .common)
         speedTimer = timer
         sampleSpeed()

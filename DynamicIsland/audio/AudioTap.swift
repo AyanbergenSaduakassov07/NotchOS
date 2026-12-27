@@ -321,10 +321,14 @@ class AudioTap: NSObject {
         callbackCount = 0
         
         DispatchQueue.main.async { [weak self] in
-            self?.updateTimer?.invalidate()
-            let timer = Timer(timeInterval: 1.0 / 30.0, target: self as Any, selector: #selector(self?.updateSmoothedMagnitudes), userInfo: nil, repeats: true)
+            guard let self else { return }
+            self.invalidateUpdateTimer()
+            let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+                self?.updateSmoothedMagnitudes()
+            }
+            timer.tolerance = 0.008
             RunLoop.main.add(timer, forMode: .common)
-            self?.updateTimer = timer
+            self.updateTimer = timer
         }
         
         print("🟢 [AudioTap] CoreAudio CATap flowing through Aggregate Device!")
@@ -353,9 +357,13 @@ class AudioTap: NSObject {
         ioProcID = nil
         
         DispatchQueue.main.async { [weak self] in
-            self?.updateTimer?.invalidate()
-            self?.updateTimer = nil
+            self?.invalidateUpdateTimer()
         }
+    }
+
+    private func invalidateUpdateTimer() {
+        updateTimer?.invalidate()
+        updateTimer = nil
     }
 
     func restartCapture() {
@@ -418,8 +426,7 @@ class AudioTap: NSObject {
         captureIsRunning = false
         
         DispatchQueue.main.async { [weak self] in
-            self?.updateTimer?.invalidate()
-            self?.updateTimer = nil
+            self?.invalidateUpdateTimer()
             // Reset display magnitudes safely on main thread
             self?.displayMagnitudes = Array(repeating: 0, count: 6)
         }

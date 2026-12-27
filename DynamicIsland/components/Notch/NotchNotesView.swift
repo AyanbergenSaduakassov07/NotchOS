@@ -54,7 +54,7 @@ struct NotchNotesView: View {
                 
                 if enableNotes {
                     Divider()
-                        .background(Color.white.opacity(0.15))
+                        .background(AtollSurface.hairline)
                 }
             }
             
@@ -497,7 +497,7 @@ struct NoteListView: View {
                 if enableAppleNotesSync {
                     Image(systemName: appleNotesSync.isSyncing ? "arrow.triangle.2.circlepath" : "apple.logo")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(appleNotesSync.isSyncing ? .yellow : .white.opacity(0.45))
+                        .foregroundStyle(appleNotesSync.isSyncing ? .yellow : AtollSurface.secondaryText)
                         .rotationEffect(.degrees(appleNotesSync.isSyncing ? 360 : 0))
                         .animation(
                             appleNotesSync.isSyncing
@@ -509,76 +509,75 @@ struct NoteListView: View {
                 
                 Spacer()
                 
-                if enableAppleNotesSync {
-                    Button(action: onSync) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 13))
-                            .frame(width: 16, height: 16)
-                            .foregroundStyle(appleNotesSync.isSyncing ? .yellow : .white.opacity(0.6))
-                            .padding(5)
-                            .background(Color.white.opacity(0.1))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .disabled(appleNotesSync.isSyncing)
-                    .help(String(localized: "Sync with Apple Notes"))
-                }
-
-                if enableNoteSearch || enableNoteColorFiltering {
-                    Button(action: { 
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            isSearchExpanded.toggle()
+                AtollGlassContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        if enableAppleNotesSync {
+                            Button(action: onSync) {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 13))
+                                    .frame(width: 16, height: 16)
+                                    .foregroundStyle(appleNotesSync.isSyncing ? .yellow : AtollSurface.mutedText)
+                                    .padding(5)
+                                    .atollGlass(Circle(), interactive: true)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(appleNotesSync.isSyncing)
+                            .help(String(localized: "Sync with Apple Notes"))
                         }
-                    }) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 14, weight: isSearchExpanded ? .bold : .medium))
-                            .symbolVariant(isSearchExpanded ? .circle.fill : .none)
-                            .frame(width: 16, height: 16) // Fixed frame to stabilize
-                            .foregroundStyle(isSearchExpanded ? .blue : .white.opacity(0.6))
-                            .padding(5)
-                            .background(Color.white.opacity(0.1))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
 
-                if enableCreateFromClipboard {
-                    Button(action: onCreateFromClipboard) {
-                        Image(systemName: "doc.on.clipboard")
-                            .font(.system(size: 13))
-                            .frame(width: 16, height: 16)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .padding(5)
-                            .background(Color.white.opacity(0.1))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .help("Create from Clipboard")
-                }
-                
-                if !notes.isEmpty {
-                    Button(action: { showClearNotesAlert = true }) {
-                        Image(systemName: "trash")
-                            .font(.system(size: 14))
-                            .frame(width: 16, height: 16)
-                            .foregroundStyle(.red)
-                            .padding(5)
-                            .background(Color.white.opacity(0.1))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
+                        if enableNoteSearch || enableNoteColorFiltering {
+                            Button(action: { 
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                                    isSearchExpanded.toggle()
+                                }
+                            }) {
+                                Image(systemName: "magnifyingglass")
+                                    .font(.system(size: 14, weight: isSearchExpanded ? .bold : .medium))
+                                    .symbolVariant(isSearchExpanded ? .circle.fill : .none)
+                                    .frame(width: 16, height: 16) // Fixed frame to stabilize
+                                    .foregroundStyle(isSearchExpanded ? .blue : AtollSurface.mutedText)
+                                    .padding(5)
+                                    .atollGlass(Circle(), tint: isSearchExpanded ? .blue.opacity(0.45) : nil, interactive: true)
+                            }
+                            .buttonStyle(.plain)
+                        }
 
-                Button(action: onCreate) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .bold))
-                        .frame(width: 16, height: 16)
-                        .foregroundStyle(.white)
-                        .padding(5)
-                        .background(Color.white.opacity(0.1))
-                        .clipShape(Circle())
+                        if enableCreateFromClipboard {
+                            Button(action: onCreateFromClipboard) {
+                                Image(systemName: "doc.on.clipboard")
+                                    .font(.system(size: 13))
+                                    .frame(width: 16, height: 16)
+                                    .foregroundStyle(AtollSurface.mutedText)
+                                    .padding(5)
+                                    .atollGlass(Circle(), interactive: true)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Create from Clipboard")
+                        }
+                        
+                        if !notes.isEmpty {
+                            Button(action: { showClearNotesAlert = true }) {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 14))
+                                    .frame(width: 16, height: 16)
+                                    .foregroundStyle(.red)
+                                    .padding(5)
+                                    .atollGlass(Circle(), tint: .red.opacity(0.2), interactive: true)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        Button(action: onCreate) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 14, weight: .bold))
+                                .frame(width: 16, height: 16)
+                                .foregroundStyle(.white)
+                                .padding(5)
+                                .atollGlass(Circle(), interactive: true)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                .buttonStyle(PlainButtonStyle())
             }
             .padding(.horizontal, 16) // Reduced from 20
             .padding(.top, 8)
@@ -606,8 +605,7 @@ struct NoteListView: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4) // Reduced from 6
-                        .background(Color.white.opacity(0.05))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .atollGlassCard(cornerRadius: AtollRadius.small)
                         .padding(.horizontal, 16)
                     }
                     
@@ -617,10 +615,14 @@ struct NoteListView: View {
                                 Button(action: { selectedColorFilter = nil }) {
                                     Text("All")
                                         .font(.system(size: 10, weight: .medium))
-                                        .padding(.horizontal, 6)
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
-                                        .background(selectedColorFilter == nil ? Color.blue.opacity(0.3) : Color.white.opacity(0.1))
-                                        .clipShape(Capsule())
+                                        .atollGlass(
+                                            Capsule(),
+                                            tint: selectedColorFilter == nil ? .blue.opacity(0.45) : nil,
+                                            interactive: true
+                                        )
                                 }
                                 .buttonStyle(.plain)
                                 
@@ -758,7 +760,7 @@ struct NoteRow: View {
                     
                     Text(note.content.isEmpty ? "No content" : note.content)
                         .font(.system(size: isCompact ? 10 : 12))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(AtollSurface.mutedText)
                         .lineLimit(isCompact ? 1 : 2)
                         .multilineTextAlignment(.leading)
                 }
@@ -771,15 +773,16 @@ struct NoteRow: View {
                 
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white.opacity(isHovered ? 0.12 : 0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(note.color.opacity(0.2), lineWidth: 1)
-                )
+        .atollGlassCard(
+            cornerRadius: AtollRadius.card,
+            tint: isHovered ? note.color.opacity(0.28) : nil,
+            interactive: true
         )
-        .clipShape(RoundedRectangle(cornerRadius: 12)) // Ensure everything stays inside the frame
+        .overlay(
+            RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                .strokeBorder(note.color.opacity(isHovered ? 0.35 : 0.2), lineWidth: 0.75)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)) // Ensure everything stays inside the frame
         .overlay(alignment: .trailing) {
             HStack(spacing: 8) {
                 if isHovered {
@@ -790,10 +793,10 @@ struct NoteRow: View {
                                     .font(.system(size: isCompact ? 9 : 11))
                                     .foregroundStyle(.white)
                                     .padding(isCompact ? 5 : 6)
-                                    .background(Color.white.opacity(0.2))
+                                    .background(AtollSurface.hoverFill)
                                     .clipShape(Circle())
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .buttonStyle(.plain)
                         }
 
                         Button(action: {
@@ -820,38 +823,30 @@ struct NoteRow: View {
                                 .font(.system(size: isCompact ? 9 : 11))
                                 .foregroundStyle(isCopied ? .green : .white)
                                 .padding(isCompact ? 5 : 6)
-                                .background(Color.white.opacity(0.2))
+                                .background(AtollSurface.hoverFill)
                                 .clipShape(Circle())
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .buttonStyle(.plain)
 
                         Button(action: onDelete) {
                             Image(systemName: "trash")
                                 .font(.system(size: isCompact ? 9 : 11))
                                 .foregroundStyle(.red)
                                 .padding(isCompact ? 5 : 6)
-                                .background(Color.white.opacity(0.2))
+                                .background(AtollSurface.hoverFill)
                                 .clipShape(Circle())
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal, isCompact ? 6 : 8)
                     .padding(.vertical, isCompact ? 2 : 3)
-                    .background(
-                        Capsule()
-                            .fill(Color(white: 0.12)) // Softer dark gray, not solid black
-                            .overlay(
-                                Capsule()
-                                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                            )
-                            .shadow(color: .black.opacity(0.3), radius: 3)
-                    )
+                    .atollGlass(Capsule(), interactive: true)
                     .padding(.vertical, 4) // Ensure it stays within note borders
                     .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .trailing)), removal: .opacity))
                 } else if !isCompact {
                     Text(timeAgoString(from: note.creationDate))
                         .font(.system(size: 10))
-                        .foregroundStyle(.secondary.opacity(0.6))
+                        .foregroundStyle(AtollSurface.secondaryText)
                 }
                 
                 if let imageData = note.getImageData(), let nsImage = NSImage(data: imageData) {
@@ -859,8 +854,11 @@ struct NoteRow: View {
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                         .frame(width: isCompact ? 32 : 50, height: isCompact ? 32 : 50)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.2), lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                                .strokeBorder(AtollSurface.hairlineStrong, lineWidth: 0.75)
+                        )
                         .shadow(color: .black.opacity(0.3), radius: 3, x: 0, y: 1)
                         .padding(.trailing, isCompact ? 4 : 8)
                 }
@@ -905,33 +903,57 @@ struct NoteEditorView: View {
     @FocusState private var isContentFocused: Bool
 
     @EnvironmentObject var vm: DynamicIslandViewModel
-    private var suppressionToken = UUID()
+    @State private var suppressionToken = UUID()
     @State private var isSuppressing = false
+    @State private var teleprompter = TeleprompterController()
+    @State private var lastTickDate: Date?
+    @State private var teleprompterContentHeight: CGFloat = 0
+    @State private var teleprompterViewportHeight: CGFloat = 0
+
+    private var isAtTeleprompterEnd: Bool {
+        let maxOffset = max(0, teleprompterContentHeight - teleprompterViewportHeight)
+        return maxOffset > 0 && teleprompter.scrollOffset >= maxOffset - 0.5
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             // Toolbar
-            HStack {
-                Button(action: cancelAction) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                        Text("Notes")
+            AtollGlassContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    Button(action: cancelAction) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.left")
+                            Text("Notes")
+                        }
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
                     }
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
-                    .foregroundStyle(.white)
+                    .atollGlassButton()
+                    .controlSize(.small)
+                    
+                    Spacer()
+
+                    Button(action: toggleTeleprompter) {
+                        Label(
+                            teleprompter.isActive ? "Edit" : "Prompt",
+                            systemImage: teleprompter.isActive ? "pencil" : "text.viewfinder"
+                        )
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                    }
+                    .atollGlassButton(prominent: teleprompter.isActive)
+                    .controlSize(.small)
+                    .help(teleprompter.isActive ? String(localized: "Exit Teleprompter") : String(localized: "Teleprompter Mode"))
+                    
+                    Button(action: onSave) {
+                        Text("Done")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundStyle(NoteItem.colors[colorIndex])
+                    }
+                    .atollGlassButton()
+                    .controlSize(.small)
                 }
-                .buttonStyle(PlainButtonStyle())
-                
-                Spacer()
-                
-                Button(action: onSave) {
-                    Text("Done")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundStyle(NoteItem.colors[colorIndex])
-                }
-                .buttonStyle(PlainButtonStyle())
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
             
             // Title & Color Picker Row
             HStack(alignment: .center, spacing: 12) {
@@ -971,82 +993,12 @@ struct NoteEditorView: View {
             .padding(.bottom, 8)
             
             Divider()
-                .background(Color.white.opacity(0.1))
+                .background(AtollSurface.hairline)
 
-
-            
-            // Content Input
-            ZStack(alignment: .topLeading) {
-                if content.isEmpty { // Placeholder
-                    Text("Start typing...")
-                        .font(.system(size: 13, design: .rounded)) // Reduced from 14
-                        .foregroundStyle(.white.opacity(0.5))
-                        .padding(.top, 10)
-                        .padding(.leading, 12)
-                        .allowsHitTesting(false)
-                }
-                
-                TextEditor(text: $content)
-                    .font(.system(size: 13, design: .rounded))
-                    .foregroundStyle(.white)
-                    .lineSpacing(4)
-                    .scrollContentBackground(.hidden)
-                    .padding(8)
-                    .padding(.bottom, 20)
-                    .padding(.trailing, imageData != nil ? 75 : 0) // Reduced from 100
-                    .focused($isContentFocused)
-                    .frame(maxHeight: .infinity)
-                    .background(Color.white.opacity(0.05))
-                
-                // Image Overlay in Bottom Right
-                if let data = imageData, let nsImage = NSImage(data: data) {
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer()
-                            ZStack(alignment: .topTrailing) {
-                                Image(nsImage: nsImage)
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                                    .frame(width: 55, height: 55) // Reduced from 80
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.2), lineWidth: 1))
-                                    .shadow(color: .black.opacity(0.5), radius: 5, x: 0, y: 2)
-                                
-                                Button(action: {
-                                    withAnimation {
-                                        imageData = nil
-                                    }
-                                }) {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 14))
-                                        .foregroundStyle(.white.opacity(0.9), .black.opacity(0.6))
-                                }
-                                .buttonStyle(.plain)
-                                .offset(x: 4, y: -4) // Move out slightly for better accessibility
-                            }
-                            .padding(12)
-                            .padding(.bottom, 20) // Moved higher as requested
-                        }
-                    }
-                }
-                
-                if Defaults[.enableNoteCharCount] {
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer()
-                            Text("\(content.count) chars")
-                                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                .foregroundStyle(.secondary.opacity(0.5))
-                                .padding(4)
-                                .background(Color.black.opacity(0.5))
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
-                                .padding(8)
-                        }
-                    }
-                    .allowsHitTesting(false)
-                }
+            if teleprompter.isActive {
+                teleprompterSection
+            } else {
+                editorSection
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity) // Ensure VStack takes full space
@@ -1055,13 +1007,289 @@ struct NoteEditorView: View {
             updateSuppression(for: hovering)
         }
         .onDisappear {
+            teleprompter.isPlaying = false
+            teleprompter.isHovering = false
+            lastTickDate = nil
             updateSuppression(for: false)
         }
         .onAppear {
-            if isNew {
+            if isNew && !teleprompter.isActive {
                 isContentFocused = true
             }
         }
+        .onChange(of: teleprompter.shouldAdvance) { _, shouldAdvance in
+            if !shouldAdvance {
+                lastTickDate = nil
+            }
+        }
+    }
+
+    private var editorSection: some View {
+        // Content Input
+        ZStack(alignment: .topLeading) {
+            if content.isEmpty { // Placeholder
+                Text("Start typing...")
+                    .font(.system(size: 13, design: .rounded)) // Reduced from 14
+                    .foregroundStyle(AtollSurface.secondaryText)
+                    .padding(.top, 10)
+                    .padding(.leading, 12)
+                    .allowsHitTesting(false)
+            }
+            
+            TextEditor(text: $content)
+                .font(.system(size: 13, design: .rounded))
+                .foregroundStyle(.white)
+                .lineSpacing(4)
+                .scrollContentBackground(.hidden)
+                .padding(8)
+                .padding(.bottom, 20)
+                .padding(.trailing, imageData != nil ? 75 : 0) // Reduced from 100
+                .focused($isContentFocused)
+                .frame(maxHeight: .infinity)
+            
+            // Image Overlay in Bottom Right
+            if let data = imageData, let nsImage = NSImage(data: data) {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        ZStack(alignment: .topTrailing) {
+                            Image(nsImage: nsImage)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(width: 55, height: 55) // Reduced from 80
+                                .clipShape(RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                                        .strokeBorder(AtollSurface.hairlineStrong, lineWidth: 0.75)
+                                )
+                                .shadow(color: .black.opacity(0.5), radius: 5, x: 0, y: 2)
+                            
+                            Button(action: {
+                                withAnimation {
+                                    imageData = nil
+                                }
+                            }) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(.white.opacity(0.9), .black.opacity(0.6))
+                            }
+                            .buttonStyle(.plain)
+                            .offset(x: 4, y: -4) // Move out slightly for better accessibility
+                        }
+                        .padding(12)
+                        .padding(.bottom, 20) // Moved higher as requested
+                    }
+                }
+            }
+            
+            if Defaults[.enableNoteCharCount] {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Text("\(content.count) chars")
+                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .foregroundStyle(AtollSurface.secondaryText)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .atollGlass(RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous))
+                            .padding(8)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .atollGlassCard(cornerRadius: AtollRadius.card)
+        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    private var teleprompterSection: some View {
+        VStack(spacing: 8) {
+            TimelineView(.animation(paused: !teleprompter.shouldAdvance)) { timeline in
+                teleprompterViewport
+                    .onChange(of: timeline.date) { _, newDate in
+                        advanceTeleprompter(to: newDate)
+                    }
+            }
+
+            teleprompterControls
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    private var teleprompterViewport: some View {
+        let displayText = content.isEmpty ? String(localized: "Nothing to prompt yet.") : content
+
+        return ZStack(alignment: .topLeading) {
+            Color.clear
+                .overlay(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(displayText)
+                            .font(.system(size: 18, weight: .medium, design: .rounded))
+                            .foregroundStyle(content.isEmpty ? AtollSurface.secondaryText : .white)
+                            .lineSpacing(6)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 18)
+                            .onGeometryChange(for: CGFloat.self) { proxy in
+                                proxy.size.height
+                            } action: { newHeight in
+                                teleprompterContentHeight = newHeight
+                            }
+                    }
+                    .offset(y: -teleprompter.scrollOffset)
+                }
+                .clipped()
+
+            // Top and bottom edge fades for readability
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Color.black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 18)
+                Spacer(minLength: 0)
+                LinearGradient(colors: [.clear, Color.black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 20)
+            }
+            .allowsHitTesting(false)
+
+            if teleprompter.isPlaying && teleprompter.isHovering {
+                Text("Hover paused")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .atollGlass(Capsule(), tint: NoteItem.colors[colorIndex].opacity(0.45))
+                    .padding(10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { newHeight in
+            teleprompterViewportHeight = newHeight
+        }
+        .atollGlassCard(cornerRadius: AtollRadius.card)
+        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
+        .onHover { hovering in
+            teleprompter.isHovering = hovering
+        }
+    }
+
+    private var teleprompterControls: some View {
+        HStack(spacing: 8) {
+            Button(action: togglePlayPause) {
+                Label(
+                    teleprompter.isPlaying ? "Pause" : "Play",
+                    systemImage: teleprompter.isPlaying ? "pause.fill" : "play.fill"
+                )
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(
+                    Capsule()
+                        .fill(NoteItem.colors[colorIndex].opacity(0.28))
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(NoteItem.colors[colorIndex].opacity(0.5), lineWidth: 0.75)
+                        )
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button(action: resetTeleprompter) {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule()
+                            .fill(AtollSurface.hoverFill)
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(AtollSurface.hairline, lineWidth: 0.75)
+                            )
+                    )
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "Reset to Top"))
+            .accessibilityLabel(String(localized: "Reset Teleprompter"))
+
+            Divider()
+                .frame(height: 16)
+                .background(AtollSurface.hairline)
+
+            Image(systemName: "gauge.with.dots.needle.33percent")
+                .font(.system(size: 11))
+                .foregroundStyle(AtollSurface.mutedText)
+                .accessibilityHidden(true)
+
+            Slider(value: $teleprompter.scrollSpeed, in: TeleprompterController.speedRange)
+                .controlSize(.small)
+                .accessibilityLabel(String(localized: "Scroll Speed"))
+
+            Text("\(Int(teleprompter.scrollSpeed.rounded())) pt/s")
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundStyle(AtollSurface.mutedText)
+                .frame(width: 48, alignment: .trailing)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .atollGlassCard(cornerRadius: AtollRadius.card)
+    }
+
+    private func toggleTeleprompter() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+            teleprompter.isActive.toggle()
+        }
+        lastTickDate = nil
+        if teleprompter.isActive {
+            isContentFocused = false
+            teleprompter.reset()
+            teleprompter.isPlaying = !content.isEmpty
+        } else {
+            teleprompter.isPlaying = false
+            teleprompter.isHovering = false
+        }
+    }
+
+    private func togglePlayPause() {
+        if !teleprompter.isPlaying && isAtTeleprompterEnd {
+            teleprompter.reset()
+        }
+        lastTickDate = nil
+        teleprompter.isPlaying.toggle()
+    }
+
+    private func resetTeleprompter() {
+        lastTickDate = nil
+        teleprompter.reset()
+    }
+
+    private func advanceTeleprompter(to date: Date) {
+        guard teleprompter.shouldAdvance,
+              teleprompterViewportHeight > 0,
+              teleprompterContentHeight > 0 else {
+            lastTickDate = nil
+            return
+        }
+        defer { lastTickDate = date }
+        guard let previous = lastTickDate else { return }
+
+        let rawDelta = date.timeIntervalSince(previous)
+        let clampedDelta = min(max(rawDelta, 0), 0.1)
+        teleprompter.step(
+            deltaTime: clampedDelta,
+            contentHeight: teleprompterContentHeight,
+            viewportHeight: teleprompterViewportHeight
+        )
     }
 
     private func updateSuppression(for hovering: Bool) {

@@ -124,7 +124,7 @@ class ColorPickerPanel: NSPanel {
         }
         
         let hostingView = NSHostingView(rootView: panelView)
-        applyColorPickerCornerMask(hostingView, radius: 12)
+        applyColorPickerCornerMask(hostingView, radius: AtollRadius.panel)
         contentView = hostingView
         
         // Set initial size
@@ -207,16 +207,22 @@ struct ColorPickerPanelView: View {
     }
     
     var body: some View {
-        VStack(spacing: 0) {
-            headerSection
-            
-            Divider()
-                .background(Color.gray.opacity(0.3))
-            
-            contentSection
+        AtollGlassContainer(spacing: 0) {
+            VStack(spacing: 0) {
+                headerSection
+                
+                Divider()
+                    .background(AtollSurface.hairline)
+                
+                contentSection
+            }
         }
         .background(ColorPickerVisualEffectView(material: .hudWindow, blendingMode: .behindWindow))
-        .cornerRadius(12)
+        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous)
+                .strokeBorder(AtollSurface.hairline, lineWidth: 1)
+        )
         .alert("Delete Color", isPresented: $showingDeleteAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Delete", role: .destructive) {
@@ -261,13 +267,8 @@ struct ColorPickerPanelView: View {
                             Text("Pick Color")
                                 .font(.system(size: 14, weight: .medium))
                         }
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.blue)
-                        .cornerRadius(8)
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .atollGlassButton(prominent: true)
                     
                     // Clear History Button
                     Button(action: {
@@ -277,7 +278,7 @@ struct ColorPickerPanelView: View {
                             .font(.system(size: 14))
                             .foregroundColor(.red)
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .atollGlassButton()
                     .disabled(colorPickerManager.colorHistory.isEmpty)
                 }
             }
@@ -303,8 +304,7 @@ struct ColorPickerPanelView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(8)
+            .atollGlassCard(cornerRadius: AtollRadius.small, interactive: true)
         }
         .padding(16)
     }
@@ -335,24 +335,23 @@ struct ColorPickerPanelView: View {
                 Text("\(filteredColors.count)")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.secondary)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 8)
                     .padding(.vertical, 2)
-                    .background(Color.gray.opacity(0.2))
-                    .cornerRadius(4)
+                    .atollGlass(Capsule())
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .background(Color.gray.opacity(0.05))
+            .background(AtollSurface.subtleFill)
             
             Divider()
-                .background(Color.gray.opacity(0.3))
+                .background(AtollSurface.hairline)
             
             // Color list
             if filteredColors.isEmpty {
                 emptyStateView
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 0) {
+                    LazyVStack(spacing: 4) {
                         ForEach(filteredColors) { color in
                             ColorListRow(
                                 color: color,
@@ -365,6 +364,7 @@ struct ColorPickerPanelView: View {
                             )
                         }
                     }
+                    .padding(8)
                 }
             }
         }
@@ -382,10 +382,10 @@ struct ColorPickerPanelView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .background(Color.gray.opacity(0.05))
+            .background(AtollSurface.subtleFill)
             
             Divider()
-                .background(Color.gray.opacity(0.3))
+                .background(AtollSurface.hairline)
             
             // Details content
             if let color = selectedColor {
@@ -463,11 +463,7 @@ struct ColorListRow: View {
                 .frame(width: 32, height: 32)
                 .overlay(
                     Circle()
-                        .stroke(Color.white.opacity(0.8), lineWidth: 1)
-                )
-                .overlay(
-                    Circle()
-                        .stroke(Color.black.opacity(0.2), lineWidth: 1)
+                        .stroke(AtollSurface.hairlineStrong, lineWidth: 1)
                 )
             
             // Color info
@@ -510,12 +506,19 @@ struct ColorListRow: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(
-            Rectangle()
-                .fill(isSelected ? Color.blue.opacity(0.2) : (isHovered ? Color.gray.opacity(0.1) : Color.clear))
+        .atollGlassCard(
+            cornerRadius: AtollRadius.card,
+            tint: isSelected ? .accentColor : nil,
+            interactive: true
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                .fill(isSelected ? Color.accentColor.opacity(0.14) : (isHovered ? AtollSurface.subtleFill : Color.clear))
+                .allowsHitTesting(false)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous))
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) {
                 isHovered = hovering
@@ -553,14 +556,13 @@ struct ColorDetailsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 // Large color preview
                 VStack(spacing: 12) {
-                    Rectangle()
+                    RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
                         .fill(color.color)
                         .frame(height: 80)
                         .overlay(
-                            Rectangle()
-                                .stroke(Color.white.opacity(0.8), lineWidth: 2)
+                            RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                                .strokeBorder(AtollSurface.hairlineStrong, lineWidth: 1.5)
                         )
-                        .cornerRadius(8)
                         .shadow(color: .black.opacity(0.2), radius: 4)
                     
                     Text("Picked \(timeAgoString(from: color.timestamp))")
@@ -632,9 +634,11 @@ struct ColorFormatDetailRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isHovered ? Color.white.opacity(0.1) : Color.clear)
+        .atollGlassCard(cornerRadius: AtollRadius.small, interactive: true)
+        .overlay(
+            RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                .fill(isHovered ? AtollSurface.hoverFill : Color.clear)
+                .allowsHitTesting(false)
         )
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) {

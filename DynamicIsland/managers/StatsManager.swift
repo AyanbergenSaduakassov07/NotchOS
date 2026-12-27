@@ -457,6 +457,7 @@ class StatsManager: ObservableObject {
     private var lastProcessStatsUpdate: Date = .distantPast
     private let processStatsUpdateInterval: TimeInterval = 2.0
     private let maxProcessEntries: Int = 20
+    private var processListViewers = 0
     private var isProcessRefreshInFlight = false
     private let gpuCollector = GPUInfoCollector()
     private let cpuSensorCollector = CPUSensorCollector()
@@ -631,6 +632,7 @@ class StatsManager: ObservableObject {
                 self.updateSystemStats()
             }
         }
+        monitoringTimer?.tolerance = interval * 0.1
     }
 
     private func handleUpdateIntervalChange(_ newValue: Double) {
@@ -779,7 +781,9 @@ class StatsManager: ObservableObject {
         previousTimestamp = currentTime
         networkInterfaces = collectNetworkInterfaces(deltaTime: timeInterval)
         diskDevices = collectDiskDevices()
-        refreshProcessStatsIfNeeded(force: true)
+        // Spawning /bin/ps every tick is the costliest part of a stats update; only do it
+        // (throttled) while a view actually shows the process list.
+        if processListViewers > 0 { refreshProcessStatsIfNeeded() }
     }
     
     private func updateHistory(value: Double, history: inout [Double]) {
@@ -1427,6 +1431,18 @@ class StatsManager: ObservableObject {
         return cachedProcessStats.sorted { $0.cpuUsage > $1.cpuUsage }
     }
     
+    /// Balanced by `endWatchingProcesses()`; while any viewer is active, stats ticks refresh the list.
+    @MainActor
+    func beginWatchingProcesses() {
+        processListViewers += 1
+        refreshProcessStatsIfNeeded(force: true)
+    }
+
+    @MainActor
+    func endWatchingProcesses() {
+        processListViewers = max(0, processListViewers - 1)
+    }
+
     @MainActor
     private func refreshProcessStatsIfNeeded(force: Bool = false) {
         let now = Date()

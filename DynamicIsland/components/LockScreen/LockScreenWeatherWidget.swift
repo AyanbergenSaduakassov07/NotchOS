@@ -117,7 +117,7 @@ struct LockScreenWeatherWidget: View {
 			refreshTimer = Timer.scheduledTimer(withTimeInterval: 15.0, repeats: true) { [weak self] _ in
 				self?.fireNow()
 			}
-			refreshTimer?.tolerance = 0
+			refreshTimer?.tolerance = 1.5
 			if let refreshTimer {
 				RunLoop.main.add(refreshTimer, forMode: .common)
 			}

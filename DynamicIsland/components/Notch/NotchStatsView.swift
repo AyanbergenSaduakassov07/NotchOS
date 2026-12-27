@@ -154,53 +154,55 @@ struct NotchStatsView: View {
     var statsGridLayout: some View {
         let graphCount = availableGraphs.count
 
-        if graphCount <= 3 {
-            // 1-3 graphs: Single row with equal spacing
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: graphCount),
-                spacing: 12
-            ) {
-                ForEach(0..<graphCount, id: \.self) { index in
-                    graphViewForIndex(index)
-                }
-            }
-        } else if graphCount == 4 {
-            // 4 graphs: two rows (2x2) without a collapsible expansion
-            VStack(spacing: statsGridSpacingHeight) {
+        AtollGlassContainer(spacing: 8) {
+            if graphCount <= 3 {
+                // 1-3 graphs: Single row with equal spacing
                 LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: graphCount),
                     spacing: 12
                 ) {
-                    ForEach(0..<2, id: \.self) { index in
+                    ForEach(0..<graphCount, id: \.self) { index in
                         graphViewForIndex(index)
                     }
                 }
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
-                    spacing: 12
-                ) {
-                    ForEach(2..<graphCount, id: \.self) { index in
-                        graphViewForIndex(index)
+            } else if graphCount == 4 {
+                // 4 graphs: two rows (2x2) without a collapsible expansion
+                VStack(spacing: statsGridSpacingHeight) {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
+                        spacing: 12
+                    ) {
+                        ForEach(0..<2, id: \.self) { index in
+                            graphViewForIndex(index)
+                        }
+                    }
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
+                        spacing: 12
+                    ) {
+                        ForEach(2..<graphCount, id: \.self) { index in
+                            graphViewForIndex(index)
+                        }
                     }
                 }
-            }
-        } else {
-            // 5 graphs: First row 3 graphs, second row 2 graphs (half-width each)
-            VStack(spacing: statsGridSpacingHeight) {
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
-                    spacing: 8
-                ) {
-                    ForEach(0..<3, id: \.self) { index in
-                        graphViewForIndex(index)
+            } else {
+                // 5 graphs: First row 3 graphs, second row 2 graphs (half-width each)
+                VStack(spacing: statsGridSpacingHeight) {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
+                        spacing: 8
+                    ) {
+                        ForEach(0..<3, id: \.self) { index in
+                            graphViewForIndex(index)
+                        }
                     }
-                }
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
-                    spacing: 8
-                ) {
-                    ForEach(3..<graphCount, id: \.self) { index in
-                        graphViewForIndex(index)
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
+                        spacing: 8
+                    ) {
+                        ForEach(3..<graphCount, id: \.self) { index in
+                            graphViewForIndex(index)
+                        }
                     }
                 }
             }
@@ -459,7 +461,7 @@ struct UnifiedStatsCard: View {
                         
                         Text("•")
                             .font(.caption2)
-                            .foregroundStyle(Color.white.opacity(0.45))
+                            .foregroundStyle(AtollSurface.secondaryText)
                         
                         Text(dualData.negativeValue)
                             .font(.caption)
@@ -495,13 +497,14 @@ struct UnifiedStatsCard: View {
             }
         }
         .padding(8) // Match boring.notch padding - reduced from 10
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.white.opacity(0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.white.opacity(isHovered ? 0.45 : 0.18), lineWidth: 1)
-                )
+        .atollGlassCard(
+            cornerRadius: AtollRadius.card,
+            tint: isHovered ? graphData.color.opacity(0.12) : nil,
+            interactive: graphData.rankingType != nil
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AtollRadius.card, style: .continuous)
+                .strokeBorder(isHovered ? AtollSurface.hairlineStrong : AtollSurface.hairline, lineWidth: 0.5)
         )
         .scaleEffect(isHovered ? 1.02 : 1.0)
         .animation(.easeInOut(duration: 0.2), value: isHovered)

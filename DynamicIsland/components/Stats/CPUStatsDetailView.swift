@@ -60,6 +60,10 @@ struct CPUStatsDetailView: View {
         }
         .onAppear {
             topProcesses = Array(statsManager.topCPUProcesses.prefix(8))
+            statsManager.beginWatchingProcesses()
+        }
+        .onDisappear {
+            statsManager.endWatchingProcesses()
         }
     }
 }

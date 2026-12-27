@@ -118,7 +118,7 @@ struct RecordingLiveActivity: View {
     private var recordingBadge: some View {
         HStack {
             ZStack {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
                     .fill(Color.red.opacity(0.15))
 
                 recordingDot(size: 10)
@@ -203,6 +203,7 @@ struct RecordingLiveActivity: View {
                     .scaleEffect(recordingManager.isSendingStopRequest ? 0.84 : 1.0)
             }
             .frame(width: size, height: size)
+            .atollGlass(Circle(), interactive: true)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)

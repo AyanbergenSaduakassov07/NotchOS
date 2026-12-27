@@ -56,8 +56,8 @@ struct LocalSendLiveActivity: View {
                     if isExpanded {
                         HStack {
                             ZStack {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(tint.opacity(0.14))
+                                Color.clear
+                                    .atollGlassCard(cornerRadius: AtollRadius.small, tint: tint.opacity(0.25))
                                 
                                 Image(systemName: leftIcon)
                                     .font(.system(size: 14, weight: .semibold))
@@ -151,7 +151,7 @@ private struct LocalSendProgressRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.2), lineWidth: 2.5)
+                .stroke(AtollSurface.hairlineStrong, lineWidth: 2.5)
             
             Circle()
                 .trim(from: 0, to: min(max(progress, 0), 1))

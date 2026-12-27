@@ -17,6 +17,7 @@
  */
 
 import AppKit
+import QuartzCore
 import SwiftUI
 
 /// Shared drag thresholds for the shelf. Dragging a file out and rubber-band
@@ -73,7 +74,7 @@ struct ShelfMarqueeSelectionView: NSViewRepresentable {
         private var currentRect: NSRect?
         private var isActive = false
         private var upMonitor: Any?
-        private var autoScrollTimer: Timer?
+        private var autoScrollDisplayLink: CADisplayLink?
         private var lastDragPointInWindow: NSPoint = .zero
 
         private let autoScrollEdge: CGFloat = 24
@@ -223,7 +224,7 @@ struct ShelfMarqueeSelectionView: NSViewRepresentable {
 
         deinit {
             if let upMonitor { NSEvent.removeMonitor(upMonitor) }
-            autoScrollTimer?.invalidate()
+            autoScrollDisplayLink?.invalidate()
         }
 
         // MARK: - Safety net for a drag that ends outside the panel
@@ -252,24 +253,31 @@ struct ShelfMarqueeSelectionView: NSViewRepresentable {
         /// reach items that are scrolled out of view.
         private func updateAutoScroll(windowPoint: NSPoint) {
             lastDragPointInWindow = windowPoint
-            guard autoScrollTimer == nil else { return }
+            guard autoScrollDisplayLink == nil, window != nil else { return }
 
-            let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.stepAutoScroll() }
+            let proxy = DisplayLinkProxy { [weak self] link in
+                self?.handleAutoScrollDisplayLink(link)
             }
-            autoScrollTimer = timer
-            // `.eventTracking` too, otherwise the timer stalls while the mouse
-            // is held down.
-            RunLoop.current.add(timer, forMode: .common)
-            RunLoop.current.add(timer, forMode: .eventTracking)
+            let link = displayLink(target: proxy, selector: #selector(DisplayLinkProxy.step(_:)))
+            // `.eventTracking` too, otherwise the display link stalls while the
+            // mouse is held down.
+            link.add(to: .main, forMode: .common)
+            link.add(to: .main, forMode: .eventTracking)
+            autoScrollDisplayLink = link
+        }
+
+        private func handleAutoScrollDisplayLink(_ displayLink: CADisplayLink) {
+            let rawScale = (displayLink.targetTimestamp - displayLink.timestamp) * 60.0
+            let deltaScale = rawScale.isFinite ? min(max(rawScale, 0.25), 2.0) : 1.0
+            stepAutoScroll(deltaScale: CGFloat(deltaScale))
         }
 
         private func stopAutoScroll() {
-            autoScrollTimer?.invalidate()
-            autoScrollTimer = nil
+            autoScrollDisplayLink?.invalidate()
+            autoScrollDisplayLink = nil
         }
 
-        private func stepAutoScroll() {
+        private func stepAutoScroll(deltaScale: CGFloat) {
             guard isActive,
                   let scrollView = enclosingScrollView,
                   let anchor = anchorPoint else { return }
@@ -284,6 +292,7 @@ struct ShelfMarqueeSelectionView: NSViewRepresentable {
                 delta = min(autoScrollMaxStep, autoScrollEdge - (clip.bounds.maxX - pointInClip.x))
             }
             guard delta != 0 else { return }
+            delta *= deltaScale
 
             let documentWidth = scrollView.documentView?.frame.width ?? 0
             let maxX = max(0, documentWidth - clip.bounds.width)
@@ -336,5 +345,19 @@ struct ShelfMarqueeSelectionView: NSViewRepresentable {
             path.lineWidth = 1
             path.stroke()
         }
+    }
+}
+
+/// Weak-target trampoline so `CADisplayLink` does not retain its owning `NSView`.
+@MainActor
+private final class DisplayLinkProxy: NSObject {
+    private let handler: (CADisplayLink) -> Void
+
+    init(handler: @escaping (CADisplayLink) -> Void) {
+        self.handler = handler
+    }
+
+    @objc func step(_ displayLink: CADisplayLink) {
+        handler(displayLink)
     }
 }

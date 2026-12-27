@@ -103,7 +103,7 @@ struct ReminderLiveActivity: View {
 
         return ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.15), lineWidth: ringStrokeWidth)
+                .stroke(AtollSurface.hairline, lineWidth: ringStrokeWidth)
             Circle()
                 .trim(from: 0, to: progressValue)
                 .stroke(accent, style: StrokeStyle(lineWidth: ringStrokeWidth, lineCap: .round))

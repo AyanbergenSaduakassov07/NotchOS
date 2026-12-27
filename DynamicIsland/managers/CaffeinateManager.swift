@@ -138,7 +138,7 @@ final class CaffeinateManager: ObservableObject {
         }
 
         remainingTime = max(0, expiry.timeIntervalSinceNow)
-        ticker = Timer.publish(every: 1, on: .main, in: .common)
+        ticker = Timer.publish(every: 1, tolerance: 0.1, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
                 guard let self else { return }

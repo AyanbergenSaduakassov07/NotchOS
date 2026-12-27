@@ -56,15 +56,15 @@ struct CustomOSDView: View {
         }
         .frame(width: 200, height: 200)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous)
                 .fill(.black.opacity(0.1)) // Subtle backing for shadow source
                 .shadow(color: Color.black.opacity(0.25), radius: 24, x: 0, y: 8)
         )
         .background(
             backgroundView
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous))
         )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous))
     }
     
     // MARK: - Symbol Logic
@@ -144,11 +144,11 @@ struct CustomOSDView: View {
     private var inactiveSegmentColor: Color {
         switch osdIconColorStyle {
         case .white, .whiteTransparent, .lightGray:
-            return Color.white.opacity(0.25)
+            return AtollSurface.hairlineStrong
         case .darkGray, .black, .blackTransparent:
             return Color.black.opacity(0.25)
         case .auto, .autoTransparent:
-            return colorScheme == .dark ? Color.white.opacity(0.25) : Color.black.opacity(0.25)
+            return colorScheme == .dark ? AtollSurface.hairlineStrong : Color.black.opacity(0.25)
         }
     }
     
@@ -158,36 +158,28 @@ struct CustomOSDView: View {
     private var backgroundView: some View {
         switch osdMaterial {
         case .frosted:
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous)
                 .fill(.ultraThinMaterial)
         case .liquid:
-            if #available(macOS 26.0, *) {
-                if osdLiquidGlassCustomizationMode == .customLiquid {
-                    LiquidGlassBackground(
-                        variant: osdLiquidGlassVariant,
-                        cornerRadius: 18
-                    ) {
-                        Color.white.opacity(0.04)
-                    }
-                } else {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .glassEffect(
-                            .clear.interactive(),
-                            in: .rect(cornerRadius: 18)
-                        )
+            if #available(macOS 26.0, *), osdLiquidGlassCustomizationMode == .customLiquid {
+                LiquidGlassBackground(
+                    variant: osdLiquidGlassVariant,
+                    cornerRadius: AtollRadius.panel
+                ) {
+                    AtollSurface.subtleFill
                 }
             } else {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.ultraThinMaterial)
+                Color.clear
+                    .atollGlassCard(cornerRadius: AtollRadius.panel, interactive: true)
             }
         case .solidDark:
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous)
                 .fill(Color.black.opacity(0.85))
         case .solidLight:
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous)
                 .fill(Color.white.opacity(0.85))
         case .solidAuto:
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: AtollRadius.panel, style: .continuous)
                 .fill((colorScheme == .dark ? Color.black : Color.white).opacity(0.85))
         }
     }

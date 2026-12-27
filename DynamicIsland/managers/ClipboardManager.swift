@@ -218,6 +218,7 @@ class ClipboardManager: ObservableObject {
     private var dragResetWork: DispatchWorkItem?
 
     private var timer: Timer?
+    private var sleepObserver: DisplaySleepObserver?
     private var lastChangeCount: Int = 0
     private var persistenceCancellable: AnyCancellable?
     
@@ -260,6 +261,18 @@ class ClipboardManager: ObservableObject {
         loadHistoryFromDefaults()
         cleanupOldFiles()
         observeHistoryPersistence()
+        // Nothing can be copied while the displays sleep; resume and catch up on wake.
+        sleepObserver = DisplaySleepObserver(
+            onSleep: { [weak self] in
+                self?.timer?.invalidate()
+                self?.timer = nil
+            },
+            onWake: { [weak self] in
+                guard let self, self.isMonitoring else { return }
+                self.scheduleTimer()
+                self.checkClipboard()
+            }
+        )
     }
 
     /// Turning persistence off has to erase what is already on disk, otherwise
@@ -375,9 +388,15 @@ class ClipboardManager: ObservableObject {
         guard !isMonitoring else { return }
         
         isMonitoring = true
+        scheduleTimer()
+    }
+
+    private func scheduleTimer() {
+        timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.checkClipboard()
         }
+        timer?.tolerance = 0.1
     }
     
     func stopMonitoring() {

@@ -182,8 +182,8 @@ class ClipboardPanel: NSPanel {
 
 enum ClipboardPanelMetrics {
     static let panelSize = CGSize(width: 380, height: 480)
-    static let cornerRadius: CGFloat = 18
-    static let rowCornerRadius: CGFloat = 12
+    static let cornerRadius: CGFloat = AtollRadius.panel
+    static let rowCornerRadius: CGFloat = AtollRadius.card
     static let contentInset: CGFloat = 12
 }
 
@@ -223,35 +223,37 @@ struct ClipboardPanelView: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
-            ClipboardPanelHeader(
-                selectedTab: $selectedTab,
-                searchText: $searchText,
-                onClose: onClose
-            )
-
-            if filteredItems.isEmpty {
-                ClipboardPanelEmptyState(
-                    hasSearch: !searchText.isEmpty,
-                    isHistoryTab: selectedTab == .history
+        AtollGlassContainer(spacing: 10) {
+            VStack(spacing: 10) {
+                ClipboardPanelHeader(
+                    selectedTab: $selectedTab,
+                    searchText: $searchText,
+                    onClose: onClose
                 )
-            } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(spacing: 4) {
-                        ForEach(filteredItems) { item in
-                            ClipboardPanelItemRow(
-                                item: item,
-                                isHovered: hoveredItemId == item.id,
-                                isPinned: clipboardManager.pinnedItems.contains(where: { $0.id == item.id })
-                            ) { hoverId in
-                                hoveredItemId = hoverId
+
+                if filteredItems.isEmpty {
+                    ClipboardPanelEmptyState(
+                        hasSearch: !searchText.isEmpty,
+                        isHistoryTab: selectedTab == .history
+                    )
+                } else {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(spacing: 4) {
+                            ForEach(filteredItems) { item in
+                                ClipboardPanelItemRow(
+                                    item: item,
+                                    isHovered: hoveredItemId == item.id,
+                                    isPinned: clipboardManager.pinnedItems.contains(where: { $0.id == item.id })
+                                ) { hoverId in
+                                    hoveredItemId = hoverId
+                                }
                             }
                         }
+                        .padding(.horizontal, ClipboardPanelMetrics.contentInset)
+                        .padding(.bottom, ClipboardPanelMetrics.contentInset)
                     }
-                    .padding(.horizontal, ClipboardPanelMetrics.contentInset)
-                    .padding(.bottom, ClipboardPanelMetrics.contentInset)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .frame(width: ClipboardPanelMetrics.panelSize.width, height: ClipboardPanelMetrics.panelSize.height)
@@ -261,7 +263,7 @@ struct ClipboardPanelView: View {
                     // Lifts the material away from flat grey and gives the panel
                     // a light source, the way macOS window chrome reads.
                     LinearGradient(
-                        colors: [Color.white.opacity(0.07), Color.clear],
+                        colors: [Color.primary.opacity(0.06), Color.clear],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -271,7 +273,7 @@ struct ClipboardPanelView: View {
         .overlay {
             // Hairline keeps the edge legible against light wallpapers.
             RoundedRectangle(cornerRadius: ClipboardPanelMetrics.cornerRadius, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.4), radius: 26, x: 0, y: 12)
         .animation(.easeOut(duration: 0.18), value: filteredItems.count)
@@ -320,13 +322,16 @@ struct ClipboardPanelHeader: View {
                 }
                 .padding(.horizontal, 9)
                 .frame(height: 28)
-                .background {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color.primary.opacity(isSearchFieldFocused ? 0.12 : (isSearchHovered ? 0.09 : 0.07)))
+                .atollGlassCard(cornerRadius: AtollRadius.small, interactive: true)
+                .overlay {
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                        .fill(isSearchHovered && !isSearchFieldFocused ? Color.primary.opacity(0.06) : Color.clear)
+                        .allowsHitTesting(false)
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
                         .strokeBorder(Color.accentColor.opacity(isSearchFieldFocused ? 0.65 : 0), lineWidth: 1.5)
+                        .allowsHitTesting(false)
                 }
                 .onHover { isSearchHovered = $0 }
                 .animation(.easeOut(duration: 0.16), value: isSearchFieldFocused)
@@ -354,8 +359,8 @@ struct ClipboardPanelHeader: View {
                         .foregroundStyle(isClearHovered && canClear ? Color.red : Color.secondary)
                         .frame(width: 26, height: 24)
                         .background {
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(Color.primary.opacity(isClearHovered && canClear ? 0.1 : 0))
+                            RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                                .fill(isClearHovered && canClear ? Color.primary.opacity(0.10) : Color.clear)
                         }
                 }
                 .buttonStyle(.plain)
@@ -414,7 +419,7 @@ struct ClipboardSegmentedTabs: View {
                     .frame(height: 24)
                     .background {
                         if isSelected {
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            RoundedRectangle(cornerRadius: AtollRadius.small - 2, style: .continuous)
                                 .fill(Color.primary.opacity(0.14))
                                 .matchedGeometryEffect(id: "selectedTab", in: selectionNamespace)
                         }
@@ -425,10 +430,7 @@ struct ClipboardSegmentedTabs: View {
             }
         }
         .padding(2)
-        .background {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(Color.primary.opacity(0.06))
-        }
+        .atollGlassCard(cornerRadius: AtollRadius.small)
     }
 }
 
@@ -462,6 +464,7 @@ struct ClipboardPanelEmptyState: View {
                     .foregroundStyle(.secondary)
             }
             .frame(width: 56, height: 56)
+            .atollGlass(Circle())
             .padding(.bottom, 14)
 
             Text(title)
@@ -522,13 +525,16 @@ struct ClipboardPanelItemRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
-        .background {
+        .atollGlassCard(cornerRadius: ClipboardPanelMetrics.rowCornerRadius, interactive: true)
+        .overlay {
             RoundedRectangle(cornerRadius: ClipboardPanelMetrics.rowCornerRadius, style: .continuous)
-                .fill(Color.primary.opacity(isHovered ? 0.08 : 0.03))
+                .fill(isHovered ? Color.primary.opacity(0.06) : Color.clear)
+                .allowsHitTesting(false)
         }
         .overlay {
             RoundedRectangle(cornerRadius: ClipboardPanelMetrics.rowCornerRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(isHovered ? 0.08 : 0), lineWidth: 1)
+                .strokeBorder(isHovered ? Color.primary.opacity(0.14) : Color.clear, lineWidth: 1)
+                .allowsHitTesting(false)
         }
         .contentShape(RoundedRectangle(cornerRadius: ClipboardPanelMetrics.rowCornerRadius, style: .continuous))
         .onHover { hovering in
@@ -558,9 +564,9 @@ struct ClipboardPanelItemRow: View {
             }
         }
         .frame(width: 34, height: 34)
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
         }
     }
@@ -659,8 +665,8 @@ private struct ClipboardRowActionButton: View {
                 .foregroundStyle(resolvedTint)
                 .frame(width: 24, height: 24)
                 .background {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.primary.opacity(isHovered ? 0.12 : 0))
+                    RoundedRectangle(cornerRadius: AtollRadius.small, style: .continuous)
+                        .fill(isHovered ? Color.primary.opacity(0.12) : Color.clear)
                 }
                 .contentTransition(.symbolEffect(.replace))
         }

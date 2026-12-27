@@ -120,22 +120,23 @@ struct NetworkConnectivityHUD: View {
 
             Spacer(minLength: 12)
 
-            HStack(spacing: 8) {
-                connectivityButton(
-                    title: "OK",
-                    foreground: .white,
-                    background: Color.white.opacity(0.13),
-                    action: manager.dismissNoConnection
-                )
-                .accessibilityIdentifier("ConnectivityHUD.OK")
+            AtollGlassContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    connectivityButton(
+                        title: "OK",
+                        foreground: .white,
+                        action: manager.dismissNoConnection
+                    )
+                    .accessibilityIdentifier("ConnectivityHUD.OK")
 
-                connectivityButton(
-                    title: "Settings",
-                    foreground: Color(red: 0.28, green: 0.58, blue: 1),
-                    background: Color(red: 0.08, green: 0.16, blue: 0.27),
-                    action: manager.openNetworkSettings
-                )
-                .accessibilityIdentifier("ConnectivityHUD.Settings")
+                    connectivityButton(
+                        title: "Settings",
+                        foreground: Color(red: 0.28, green: 0.58, blue: 1),
+                        tint: Color(red: 0.08, green: 0.16, blue: 0.27),
+                        action: manager.openNetworkSettings
+                    )
+                    .accessibilityIdentifier("ConnectivityHUD.Settings")
+                }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 14)
@@ -196,7 +197,7 @@ struct NetworkConnectivityHUD: View {
     private func connectivityButton(
         title: LocalizedStringKey,
         foreground: Color,
-        background: Color,
+        tint: Color? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -204,8 +205,7 @@ struct NetworkConnectivityHUD: View {
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(foreground)
                 .frame(maxWidth: .infinity, minHeight: 35)
-                .background(background)
-                .clipShape(Capsule())
+                .atollGlass(Capsule(), tint: tint, interactive: true)
         }
         .buttonStyle(.plain)
     }

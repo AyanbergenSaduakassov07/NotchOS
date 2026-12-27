@@ -40,6 +40,7 @@ class BluetoothAudioManager: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private let coordinator = DynamicIslandViewCoordinator.shared
     private var pollingTimer: Timer?
+    private var sleepObserver: DisplaySleepObserver?
     private let bluetoothPreferencesSuite = "/Library/Preferences/com.apple.Bluetooth"
     private let batteryReader = BluetoothLEBatteryReader()
     private var isLiveBatteryRefreshInFlight = false
@@ -132,6 +133,16 @@ class BluetoothAudioManager: ObservableObject {
         setupAirPodsListeningModeObservers()
         setupAirPodsListeningModeLogObserver()
         startPollingForChanges()
+        sleepObserver = DisplaySleepObserver(
+            onSleep: { [weak self] in
+                self?.pollingTimer?.invalidate()
+                self?.pollingTimer = nil
+            },
+            onWake: { [weak self] in
+                self?.startPollingForChanges()
+                self?.checkForDeviceChanges()
+            }
+        )
 
         // Deliberately deferred rather than called here.
         //
@@ -251,11 +262,11 @@ class BluetoothAudioManager: ObservableObject {
     
     /// Starts polling for device connection changes (fallback mechanism)
     private func startPollingForChanges() {
-        print("🎧 [BluetoothAudioManager] Starting polling timer (3s interval)...")
-        
+        pollingTimer?.invalidate()
         pollingTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
             self?.checkForDeviceChanges()
         }
+        pollingTimer?.tolerance = 0.3
     }
     
     /// Checks for device connection/disconnection changes

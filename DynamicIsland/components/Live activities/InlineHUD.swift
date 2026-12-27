@@ -484,7 +484,7 @@ struct InlineHUD: View {
         var body: some View {
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.18), lineWidth: 2)
+                    .stroke(AtollSurface.hairlineStrong, lineWidth: 2)
 
                 Circle()
                     .trim(from: 0, to: max(clampedValue, 0.015))
@@ -518,7 +518,7 @@ struct InlineHUD: View {
         var body: some View {
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(Color.white.opacity(0.18))
+                    .fill(AtollSurface.hairlineStrong)
                     .frame(width: trackWidth, height: trackHeight)
 
                 Capsule()

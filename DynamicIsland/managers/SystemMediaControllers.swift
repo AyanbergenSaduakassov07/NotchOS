@@ -662,6 +662,8 @@ final class SystemBrightnessController {
     private var pendingAdjustTarget: Float?
     private let coreBrightnessClient = CoreBrightnessDisplayClient.shared
     private var pollTimer: Timer?
+    private var wantsPolling = false
+    private var sleepObserver: DisplaySleepObserver?
     private let pollInterval: TimeInterval = 0.15
     private let pollChangeThreshold: Float = 0.005
 
@@ -694,7 +696,19 @@ final class SystemBrightnessController {
         // are unavailable.  When CoreBrightness IS available the distributed
         // notifications (registerExternalNotifications) handle detection.
         if !coreBrightnessClient.isAvailable {
+            wantsPolling = true
             startPolling()
+            // 0.15 s polling is ~7 wakeups/s; no brightness keys reach a sleeping display.
+            sleepObserver = DisplaySleepObserver(
+                onSleep: { [weak self] in
+                    self?.pollTimer?.invalidate()
+                    self?.pollTimer = nil
+                },
+                onWake: { [weak self] in
+                    guard let self, self.wantsPolling else { return }
+                    self.startPolling()
+                }
+            )
         }
     }
 
@@ -702,6 +716,8 @@ final class SystemBrightnessController {
         onBrightnessChange = nil
         brightnessAnimationTimer?.invalidate()
         brightnessAnimationTimer = nil
+        wantsPolling = false
+        sleepObserver = nil
         pollTimer?.invalidate()
         pollTimer = nil
         userInitiatedResetTimer?.invalidate()
@@ -978,6 +994,7 @@ final class SystemBrightnessController {
                 self.lastEmittedBrightness = max(0, min(1, system))
             }
         }
+        pollTimer?.tolerance = pollInterval * 0.1
     }
 
     deinit {

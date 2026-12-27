@@ -1,0 +1,44 @@
+name: Bug Report
+description: Report a bug or regression in NotchOS
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue in **NotchOS**. Please include your macOS version and Apple Silicon / Mac model so we can reproduce it quickly.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+      placeholder: Describe the behavior...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to trigger the issue.
+      placeholder: |
+        1. Open NotchOS
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: macOS & Hardware
+      description: e.g. macOS 26.6.2, MacBook Air M5 (16 GB)
+      placeholder: macOS 26.x / Apple Silicon M-series
+    validations:
+      required: true
+  - type: dropdown
+    id: ui-mode
+    attributes:
+      label: UI Mode
+      options:
+        - Standard (Liquid Glass)
+        - Lightweight Mode
+    validations:
+      required: true

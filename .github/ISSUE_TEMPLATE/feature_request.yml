@@ -1,0 +1,28 @@
+name: Feature Request
+description: Propose a new feature or workflow improvement for NotchOS
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the daily workflow friction or missing capability.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should this work inside the NotchOS notch hub?
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Alignment
+      options:
+        - label: Fits NotchOS's low-overhead / zero-polling philosophy
+          required: false
+        - label: Respects Reduce Motion & Liquid Glass / fallback styling
+          required: false

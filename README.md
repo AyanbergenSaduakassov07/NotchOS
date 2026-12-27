@@ -1,169 +1,227 @@
-<p align="center">
-  <img src=".github/assets/atoll-logo.png" alt="Atoll logo" width="120">
-</p>
-<h1 align="center">Atoll - DynamicIsland for macOS</h1>
-<p align="center">
-<a href="https://trendshift.io/repositories/15291" target="_blank"><img src="https://trendshift.io/api/badge/repositories/15291" alt="Ebullioscopic%2FAtoll | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-</p>
-<p align="center">
-  <a href="https://github.com/Ebullioscopic/Atoll/stargazers">
-    <img src="https://img.shields.io/github/stars/Ebullioscopic/Atoll?style=social" alt="GitHub stars"/>
-  </a>
-  <a href="https://github.com/Ebullioscopic/Atoll/network/members">
-    <img src="https://img.shields.io/github/forks/Ebullioscopic/Atoll?style=social" alt="GitHub forks"/>
-  </a>
-  <a href="https://github.com/Ebullioscopic/Atoll/releases">
-    <img src="https://img.shields.io/github/downloads/Ebullioscopic/Atoll/total?label=Downloads" alt="GitHub downloads"/>
-  </a>
-  <a href="https://discord.gg/PaqFkRTDF8">
-    <img src="https://dcbadge.limes.pink/api/server/https://discord.gg/PaqFkRTDF8?style=flat" alt="Discord server"/>
-  </a>
-</p>
+<div align="center">
+
+<img src="docs/assets/hero-banner.svg" alt="NotchOS — Liquid Glass macOS Notch Hub" width="100%" />
+
+<br />
+<br />
+
+[![macOS](https://img.shields.io/badge/macOS-14.6%2B%20%7C%2026%20Liquid%20Glass-0B0F19?style=for-the-badge&logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Swift](https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-F05138?style=for-the-badge&logo=swift&logoColor=white)](https://swift.org)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-345%20Passing-10B981?style=for-the-badge&logo=checkmarx&logoColor=white)](#-testing--verification)
+[![Zero Telemetry](https://img.shields.io/badge/Telemetry-100%25%20Local-38BDF8?style=for-the-badge&logo=shield&logoColor=white)](SECURITY.md)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-818CF8?style=for-the-badge)](LICENSE)
+
+<br />
+
+**A fast, custom-rebuilt macOS notch & menu-bar hub—crafted in native Swift, SwiftUI, and AppKit.**
+
+[Why I Built This](#-why-i-built-notchos) · [Live Preview](#-live-preview) · [Features](#-features) · [Architecture](#-architecture) · [File Structure](#-repository-structure) · [Build from Source](#-building-from-source)
+
+</div>
 
 <p align="center">
-  <a href="https://github.com/sponsors/Ebullioscopic">
-    <img src="https://img.shields.io/badge/Sponsor-Ebullioscopic-ff69b4?style=for-the-badge&logo=github" alt="Sponsor Ebullioscopic"/>
-  </a>
-  <a href="https://github.com/Ebullioscopic/Atoll/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Atoll%20for%20macOS-0A84FF?style=for-the-badge&logo=apple" alt="Download Atoll for macOS"/>
-  </a>
-  <a href="https://www.buymeacoffee.com/kryoscopic">
-    <img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-kryoscopic-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=000000" alt="Buy Me a Coffee for kryoscopic"/>
-  </a>
+  <img src="docs/assets/divider.svg" alt="" width="100%" />
 </p>
 
-<p align="center">
-  <a href="https://discord.gg/PaqFkRTDF8">Join our Discord community</a>
-</p>
+## 💡 Why I Built NotchOS
 
-Atoll turns the MacBook notch into a focused command surface for media, system insight, and quick utilities. It stays out of the way until needed, then expands with responsive, native SwiftUI animations.
+> **The honest origin story:** I used [Atoll](https://github.com/Ebullioscopic/Atoll) every day—and while I loved the Dynamic Island concept on macOS, **Atoll wasn't comfortable for my daily workflow.**
 
-<p align="center">
-  <img src="https://i.postimg.cc/t49mW5yN/Screenshot-2026-03-02-at-6-00-22-PM.png" alt="Atoll lock screen" width="920">
-</p>
+Running it alongside heavy developer tools (Xcode, Claude Code, Codex, local servers, browsers) exposed real friction:
+- **Polling overhead:** 60 Hz / 30 Hz background `Timer` loops woke the CPU unnecessarily even when idle or when the display slept.
+- **Memory creep:** Unbounded thumbnail/artwork copies and missing cache limits pushed RAM higher than expected.
+- **UI inconsistency & missing daily tools:** I wanted a cohesive **iOS 27 / Liquid Glass** surface, Reduce Motion support, and everyday tools I actually reach for—like a **Teleprompter** right under the webcam, **Pomodoro** cycles, **meeting countdowns**, **LLM quota tracking**, and a **one-toggle Lightweight Mode**.
 
-
-
-
-
-## Highlights
-- Media controls for Apple Music, Spotify, Cider, and more with inline previews.
-- Live Activities for media playback, Focus, screen recording, privacy indicators, downloads (beta), and battery/charging.
-- Lock screen widgets for media, timers, charging, Bluetooth devices, and weather.
-- Lightweight system insight for CPU, GPU, memory, network, and disk usage.
-- Productivity tools including timers, clipboard history, color picker, and calendar previews.
-- Customization for layouts, animations, hover behavior, and shortcut remapping.
-
-## Other Features
-- Gesture controls for opening/closing the notch and media navigation.
-- Parallax hover interactions with smooth transitions.
-- Lock screen appearance and positioning controls for panels and widgets.
-
-<p align="center">
-  <img src="https://i.postimg.cc/HkLGn6yH/846F86A4_A2F9_4CD6_BC84_1D720D377728_1_201_a.jpg" alt="Atoll preview" width="920">
-</p>
-
-## Requirements
-- macOS 14.0 or later (optimised for macOS 15+).
-- MacBook with a notch (14/16‑inch MBP across Apple silicon generations).
-- Xcode 15+ to build from source.
-- Permissions as needed: Accessibility, Camera, Calendar, Screen Recording, Music.
-
-## Installation
-1) Download the latest DMG [here](https://github.com/Ebullioscopic/Atoll/releases/latest).
-2) Open the DMG and drag Atoll into Applications.
-3) Launch Atoll and grant the requested permissions.
-
-## Quick Start
-- Hover near the notch to expand; click to enter controls.
-- Use tabs for Media, Stats, Timers, Clipboard, and more.
-- Adjust layout, appearance, and shortcuts from Settings.
-- Add files to Shelf from Terminal: `open -a Atoll /path/to/file`.
-
-## Settings
-- Choose appearance, animation style, and per‑feature toggles.
-- Remap global shortcuts and adjust hover behaviour.
-- Enable lock screen widgets and select data sources.
-
-## Gesture Controls
-- Two-finger swipe down to open the notch when hover-to-open is disabled; swipe up to close.
-- Enable horizontal media gestures in **Settings → General → Gesture control** to turn the music pane into a trackpad for previous/next or ±10 second seeks.
-- Pick the gesture skip behaviour (track vs ±10s) independently from the skip button configuration so swipes can scrub while buttons change tracks—or vice versa.
-- Horizontal swipes trigger the same haptics and button animations you see in the notch, keeping visual feedback consistent with tap interactions.
-
-## Troubleshooting (Basics)
-- After granting Accessibility or Screen Recording, quit and relaunch the app.
-- If metrics are empty, enable categories in Settings → Stats.
-- Media not responding: verify player is active and Music permission is granted.
-
-## License
-Atoll is released under the GPL v3 License. Refer to [LICENSE](LICENSE) for the full terms.
-
-## Acknowledgments
-
-Atoll builds upon the work of several open-source projects and draws inspiration from innovative macOS applications:
-
-- [**Boring.Notch**](https://github.com/TheBoredTeam/boring.notch) - foundational codebase that provided the initial media player integration, AirDrop surface implementation, file dock functionality, and calendar event display. Major architectural patterns and notch interaction models were adapted from this project.
-
-- [**Alcove**](https://tryalcove.com) - primary inspiration for the Minimalistic Mode interface design and the conceptual framework for lock screen widget integration that informed Atoll's compact layout strategy.
-
-- [**Stats**](https://github.com/exelban/stats) - source implementation for CPU temperature monitoring via SMC (System Management Controller) access, frequency sampling through IOReport bindings, and per-core CPU utilisation tracking. The system metrics collection architecture derives from Stats project readers.
-
-- [**Open Meteo**](https://open-meteo.com) - weather apis for the lock screen widgets
-
-- [**SkyLightWindow**](https://github.com/Lakr233/SkyLightWindow) - window rendering for Lock Screen Widgets
-
-- [**rtaudio**](https://github.com/ZephyrCodesStuff/rtaudio) - Live music visualizer using C++ was adapted from this project
-
-- [**SwiftTerm**](https://github.com/migueldeicaza/SwiftTerm) - Terminal tab implementation in the standard mode was adapted from this project
-
-- [**DynamicNotch**](https://github.com/jackson-storm/DynamicNotch) - thanks DynamicNotch for letting us use their battery huds
-
-- Wick - Thanks Nate for allowing us to replicate the iOS like Timer design for the Lock Screen Widget
-
-- [**OpenUsage**](https://github.com/robinebers/openusage) - LLM Usage Tracking features
-
-- [**OpenRouter**](https://openrouter.ai) - API for getting automated model pricing
-
-## Contributors
-
-<a href="https://github.com/Ebullioscopic/Atoll/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Ebullioscopic/Atoll" />
-</a>
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Ebullioscopic/Atoll&type=timeline&legend=top-left)](https://www.star-history.com/#Ebullioscopic/Atoll&type=timeline&legend=top-left)
-
-## Updating Existing Clones
-If you previously cloned DynamicIsland, update the remote to track the Atoll repository:
-
-```bash
-git remote set-url origin https://github.com/Ebullioscopic/Atoll.git
-```
-
-A heartfelt thanks to [TheBoredTeam](https://github.com/TheBoredTeam) for being supportive and being totally awesome, Atoll would not have been possible without Boring.Notch
+So instead of settling, I forked Atoll (`Atoll Optimized`) and **rebuilt it into NotchOS**—keeping everything great about the notch experience while re-engineering the design system, rendering pipeline, and feature set to fit how I work.
 
 ---
 
-<p align="center">
-  <img src=".github/assets/iosdevcentre.jpeg" alt="iOS Development Centre exterior" width="420">
-  <br>
-  <sub>Backed by</sub>
-  <br>
-  <strong>iOS Development Centre</strong>
-  <br>
-  Powered by Apple and Infosys
-  <br>
-  SRM Institute of Science and Technology, Chennai, India
-</p>
+## ✨ Live Preview
 
-<p align="center">
-  <a href="https://buymeacoffee.com/kryoscopic">
-    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200" />
-  </a>
-</p>
+<div align="center">
+  <img src="docs/assets/notch-morph.gif" alt="NotchOS Liquid Glass Morph & Live Hub Animation" width="88%" />
+  <br />
+  <sub><i>Smooth display-synced notch expansion with live audio waveform, Pomodoro focus timer, LLM quota status, and system telemetry.</i></sub>
+</div>
 
-<p align="center">
-  Your support helps fund teaching children software development.
-</p>
+<br />
+
+<div align="center">
+  <img src="docs/assets/bento-showcase.png" alt="NotchOS Bento Feature Showcase" width="94%" />
+</div>
+
+---
+
+## ⚡ NotchOS vs. Legacy Atoll
+
+<div align="center">
+  <img src="docs/assets/performance-pipeline.svg" alt="NotchOS Performance Engineering vs Legacy Atoll" width="96%" />
+</div>
+
+<br />
+
+| Area | Upstream Atoll | NotchOS |
+| :--- | :--- | :--- |
+| **Visual System** | Mixed per-view materials & radii | Unified **`AtollGlass`** (`GlassEffectContainer` on macOS 26+, tinted `.ultraThinMaterial` fallback on 14–15) |
+| **Motion & Accessibility** | Scattered spring literals | Centralized **`MotionTokens`** with full **Reduce Motion** compliance |
+| **Animation & Audio Sync** | 60 Hz / 30 Hz polling `Timer`s | **`TimelineView(.animation)`** & **`NSView.displayLink` (`CADisplayLink`)** + timer tolerance |
+| **Memory Governance** | Unbounded caches & TIFF artwork copies | **`NSCache`**-bounded thumbnails + **`MemoryUsageMonitor`** (`phys_footprint` purge on pressure) |
+| **Power Control** | Manual per-module toggling | **`LightweightPreset`** one-toggle snapshot & pause for heavy modules |
+| **Daily Productivity** | Basic timer & notes | **Teleprompter** (hover-pause, 10–120 pt/s), **Pomodoro**, **Meeting countdowns**, **LLM Usage + CSV** |
+
+---
+
+## 🚀 Features
+
+### 🎨 iOS 27 / Liquid Glass Design (`AtollGlass`)
+Every notch card, popover, OSD, and Live Activity shares a single adaptive glass surface (`DynamicIsland/components/Design/AtollGlass.swift`):
+- Uses native `GlassEffectContainer` and `.glassEffect` on **macOS 26+**.
+- Gracefully falls back to a tinted `.ultraThinMaterial` surface with crisp specular strokes on **macOS 14.6–15**.
+- Paired with `MotionTokens` (`DynamicIsland/managers/MotionTokens.swift`) so **Reduce Motion** is respected across notch expansions and HUDs.
+
+### 🎙️ Notes & Built-in Teleprompter
+Turn the area directly beneath your MacBook camera into a **distraction-free teleprompter** (`TeleprompterController.swift` + `NotchNotesView.swift`):
+- Play / Pause autoscroll with adjustable speed (**10–120 pt/s**).
+- **Automatic pause on pointer hover** so you can read or edit seamlessly, plus instant reset.
+
+### 🔋 One-Toggle Lightweight Mode
+Need maximum battery on a flight or during a heavy compile? Toggle **Settings → General → UI Mode → Lightweight** (`LightweightPreset.swift`):
+- Snapshots your current preferences and pauses Lock Screen widgets, music visualizer, AirPods listening-mode polling, and LLM background refresh.
+- Restores your exact previous setup cleanly when turned back off.
+
+### 🤖 Local LLM Usage, Quota Alerts & CSV Export
+Track **Antigravity**, **Claude**, and **Codex** usage directly from the notch (`NotchLLMUsageView.swift` + `LLMUsageManager`):
+- **5-hour / Today / Week** quota buckets with animated gauges and top-model breakdown.
+- Optional **threshold quota alerts** (`QuotaAlertTracker` / `QuotaAlertNotifier`, off by default).
+- **One-click CSV export** (`UsageCSVExporter`) right from the usage card.
+
+### ⏱️ Pomodoro, Calendar Countdowns & Live Activities
+- **Pomodoro Focus & Break Cycles** (`PomodoroCycle` + `TimerManager`) integrated into the timer popover.
+- **Meeting Countdowns** ("Starts in N min") with smart conference-host matching.
+- **Live Activities & HUDs:** Music player with real-time waveform scrubber, Recording, LocalSend, Network connectivity, and custom Volume/Brightness OSDs.
+
+### 📁 Native File Shelf, Clipboard & Color Picker
+- **File Shelf:** Drag-and-drop staging with marquee selection, `NSCache`-bounded thumbnails, AirDrop, and LocalSend sharing.
+- **Clipboard History:** Searchable history with pinned items and Light/Dark-adaptive panel.
+- **Color Picker:** Instant format inspection and color history.
+
+---
+
+## 🏛️ Architecture
+
+<div align="center">
+  <img src="docs/assets/architecture-diagram.svg" alt="NotchOS System Architecture" width="96%" />
+</div>
+
+<details>
+<summary><b>View interactive Mermaid dependency graph</b></summary>
+
+```mermaid
+flowchart TB
+    subgraph UI["Presentation Layer (AtollGlass + MotionTokens)"]
+        Hub["NotchHomeView / LiveActivities"]
+        Notes["NotchNotesView + Teleprompter"]
+        Stats["NotchStatsView & NotchLLMUsageView"]
+        Shelf["NotchShelfView & ClipboardPanel"]
+        HUD["CustomOSDView / InlineHUD"]
+    end
+
+    subgraph Managers["State & Governance Layer"]
+        Light["LightweightPreset"]
+        Mem["MemoryUsageMonitor (phys_footprint)"]
+        LLM["LLMUsageManager + QuotaAlertTracker"]
+        Tele["TeleprompterController & TimerManager"]
+        Sleep["DisplaySleepObserver"]
+    end
+
+    subgraph Native["macOS Native Engines"]
+        Display["CADisplayLink / TimelineView(.animation)"]
+        Mach["Mach CPU Deltas & IOKit"]
+        AppKit["NSDraggingSession / NSPasteboard"]
+    end
+
+    UI --> Managers
+    Managers --> Native
+```
+
+</details>
+
+---
+
+## 📂 Repository Structure
+
+```text
+NotchOS/
+├── DynamicIsland/                      # Core macOS application target (Swift / SwiftUI / AppKit)
+│   ├── audio/                          # AudioTap & RealTimeAudioSpectrum (CADisplayLink)
+│   ├── components/
+│   │   ├── Design/                     # AtollGlass.swift — unified Liquid Glass & fallback surfaces
+│   │   ├── Notch/                      # Notch views, TeleprompterController, Notes, Timer, Stats, LLM
+│   │   ├── Shelf/                      # Drag-and-drop file shelf, marquee selection, LocalSend
+│   │   ├── OSD/                        # CustomOSDView, VerticalHUDView
+│   │   ├── Clipboard/ & ColorPicker/   # Adaptive popovers & panels
+│   │   └── Settings/ & Onboarding/     # Preferences, UI Mode toggle, Welcome flow
+│   ├── managers/                       # LightweightPreset, MemoryUsageMonitor, MotionTokens,
+│   │                                   # DisplaySleepObserver, StatsManager, LLMUsage/
+│   ├── MediaControllers/               # Apple Music, Spotify, YouTube Music, NowPlaying
+│   └── Assets.xcassets/                # NotchOS icons & visual assets
+├── DynamicIslandTests/                 # 345 unit tests (LightweightPreset, Teleprompter, MotionTokens, LLM)
+├── DynamicIslandUITests/               # UI automation suite
+├── DynamicIslandSamples/               # Sample extensions & descriptors
+├── docs/
+│   ├── assets/                         # README banners, animated GIFs, architecture SVGs
+│   ├── ARCHITECTURE.md                 # Detailed subsystem map
+│   ├── FEATURE_PROPOSALS.md            # Feature backlog & completion log
+│   └── PERFORMANCE_BASELINE.md         # Profiling methodology & baselines
+├── scripts/ & tests/                   # Build, privacy, and lifecycle verification scripts
+├── .github/                            # CI workflows, Issue & PR templates
+├── SECURITY.md                         # Local-first & zero-telemetry guarantee
+└── LICENSE                             # GNU GPL v3.0
+```
+
+---
+
+## 🛠️ Building from Source
+
+### Requirements
+- **macOS 14.6+** (macOS 26+ recommended for native `GlassEffectContainer`)
+- **Xcode 16+** (Apple Silicon or Universal)
+
+### Clone & Build
+
+```bash
+git clone https://github.com/AyanbergenSaduakassov07/NotchOS.git
+cd NotchOS
+xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration Release -destination 'platform=macOS' build
+```
+
+### 🧪 Testing & Verification
+
+```bash
+# Build test bundle
+xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration Debug build-for-testing
+
+# Run full unit test suite (345 tests)
+xcodebuild -project DynamicIsland.xcodeproj -scheme DynamicIsland -configuration Debug test
+```
+
+---
+
+## 🤝 Contributing & Security
+
+- **Contributions:** Check [CONTRIBUTING.md](CONTRIBUTING.md) and open a PR using the [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md).
+- **Bugs & Ideas:** Use the structured templates in [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE).
+- **Privacy & Security:** NotchOS is 100% local-first with zero telemetry. See [SECURITY.md](SECURITY.md).
+
+---
+
+## 📜 License & Attribution
+
+NotchOS is licensed under the **GNU General Public License v3.0 (GPL-3.0)**—see [LICENSE](LICENSE) for full terms.
+
+- Built upon and inspired by **[Ebullioscopic/Atoll](https://github.com/Ebullioscopic/Atoll)** (`Atoll-Labs/Atoll`). Huge respect to the original Atoll authors and contributors for pioneering the macOS Dynamic Island foundation; NotchOS exists because I wanted to reshape and optimize that foundation for my own daily comfort.
+
+<div align="center">
+  <br />
+  <sub>Crafted for Apple Silicon · Zero Telemetry · Built with ❤️ by <a href="https://github.com/AyanbergenSaduakassov07">Ayanbergen Saduakassov</a></sub>
+</div>

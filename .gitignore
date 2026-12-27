@@ -168,3 +168,7 @@ TemporaryAssets/
 
 # Atoll Optimized: keep the fork plan tracked
 !docs/IMPLEMENTATION_PLAN.md
+
+# Local AI / linter caches
+.claude/
+.ruff_cache/
